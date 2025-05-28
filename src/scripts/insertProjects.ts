@@ -4,6 +4,7 @@ import { fetchProjects, Project } from "../apis/projects";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 
+
 // 1) Pull Projects out of Rally
 async function getProjectsFromRally(): Promise<Project[]> {
   try {
@@ -14,12 +15,22 @@ async function getProjectsFromRally(): Promise<Project[]> {
   }
 }
 
+// Log the retrieved Stories. Useful for debugging.
+async function logStories(): Promise<void> {
+  const Stories = await getProjectsFromRally();
+  if (Stories.length > 0) {
+    console.log("Retrieved Stories from Rally:", Stories);
+  } else {
+    console.log("No Stories found in Rally.");
+  }
+}
+
 // 2) Bulk‐insert via TVP
 export async function bulkInsertProjects(projects: Project[]): Promise<void> {
   const pool = await dbPool;
 
   // Define a TVP matching [rally].[Projects]
-  // ObjectID is treated as NVARCHAR(50); adjust if numeric.
+  // ObjectID is treated as NVARCHAR(255); adjust if numeric.
   const tvp = new sql.Table("rally.Projects");
   tvp.columns.add("rally_object_id", sql.NVarChar(255), { nullable: false });
   tvp.columns.add("name", sql.NVarChar(255), { nullable: false });
@@ -69,3 +80,7 @@ async function main() {
 }
 
 main();
+
+
+// Debugging: log the retrieved Projects
+//logStories();
