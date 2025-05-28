@@ -46,8 +46,8 @@ VALUES
 `;
 }
 
-// Check if Workspace Rally ObjectID already exists in the database.
-async function workspaceExists(rallyObjectId: string): Promise<boolean> {
+// Check if project Rally ObjectID already exists in the database.
+async function projectExists(rallyObjectId: string): Promise<boolean> {
   const pool = await dbPool;
   const result = await pool.request().input("rallyObjectId", rallyObjectId)
     .query(`
@@ -71,7 +71,7 @@ async function InsertProjects(): Promise<void> {
     const existingProjects = await Promise.all(
       Projects.map(
         (project: Project): Promise<boolean> =>
-          workspaceExists(project.ObjectID)
+          projectExists(project.ObjectID)
       )
     );
 
@@ -84,9 +84,6 @@ async function InsertProjects(): Promise<void> {
       return;
     }
 
-    const INSERT_PROJECT_QUERY = await Promise.all(
-      newProjects.map(createInsertQuery)
-    );
 
     const queries = await Promise.all(newProjects.map(createInsertQuery));
 
@@ -100,7 +97,7 @@ async function InsertProjects(): Promise<void> {
     process.exit(0); // No errors, exit the process successfully
   } catch (err) {
     if (err instanceof Error) {
-      console.error("🚨 Failed to insert Workspace:", err.message, err.stack);
+      console.error("🚨 Failed to insert Project:", err.message, err.stack);
       process.exit(1); // Exit with error code
     }
   }

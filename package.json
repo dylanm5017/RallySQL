@@ -4,6 +4,7 @@
   "scripts": {
     "workspace": "ts-node src/scripts/insertWorkspaces.ts",
     "project": "ts-node src/scripts/insertProjects.ts",
+    "story": "ts-node src/scripts/insertStories.ts",
     "build": "tsc"
   },
   "keywords": [],
