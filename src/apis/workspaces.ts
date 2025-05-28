@@ -3,7 +3,7 @@ import rallyClient from "../clients/rallyClient";
 // Define types or interfaces for better type safety
 export interface Workspace {
   Name: string;
-  ObjectID: string;
+  ObjectID: number;
 }
 
 // Fetch all workspaces, limited to 10
