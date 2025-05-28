@@ -86,4 +86,4 @@ main();
 
 // Function calls
 //logStories();
-//InsertStories();
+
