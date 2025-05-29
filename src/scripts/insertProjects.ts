@@ -1,12 +1,11 @@
-// src/testConnection.ts
-
-import { fetchProjects, Project } from "../apis/projects";
+import { fetchProjects } from "../apis/projects";
+import { PROJECT_COLUMNS } from "../schema/PROJECT_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
+import { runPipeline } from "./scriptRunner";
 
-
-// 1) Pull Projects out of Rally
-async function getProjectsFromRally(): Promise<Project[]> {
+// Retrieve the Projects from Rally
+export async function getProjectsFromRally(): Promise<any[]> {
   try {
     return await fetchProjects();
   } catch (error) {
@@ -15,72 +14,30 @@ async function getProjectsFromRally(): Promise<Project[]> {
   }
 }
 
-// Log the retrieved Stories. Useful for debugging.
-async function logStories(): Promise<void> {
-  const Stories = await getProjectsFromRally();
-  if (Stories.length > 0) {
-    console.log("Retrieved Stories from Rally:", Stories);
-  } else {
-    console.log("No Stories found in Rally.");
-  }
-}
-
-// 2) Bulk‐insert via TVP
-export async function bulkInsertProjects(projects: Project[]): Promise<void> {
+export async function bulkInsertProjects(projects: any[]): Promise<void> {
   const pool = await dbPool;
-
-  // Define a TVP matching [rally].[Projects]
-  // ObjectID is treated as NVARCHAR(255); adjust if numeric.
   const tvp = new sql.Table("rally.Projects");
-  tvp.columns.add("rally_object_id", sql.NVarChar(255), { nullable: false });
-  tvp.columns.add("name", sql.NVarChar(255), { nullable: false });
-  tvp.columns.add("created_at", sql.DateTime2, { nullable: false });
-  tvp.columns.add("updated_at", sql.DateTime2, { nullable: false });
 
-  // Load rows into the TVP
-  const now = new Date();
-  for (const { ObjectID, Name } of projects) {
-    // escape-ing is handled by TVP; no manual replace needed
-    tvp.rows.add(
-      ObjectID, // as NVARCHAR(50)
-      Name, // as NVARCHAR(255)
-      now, // datetime2
-      now // datetime2
-    );
+  for (const col of PROJECT_COLUMNS) {
+    tvp.columns.add(col.name, col.type, col.options);
   }
 
-  // Fire the bulk operation
+  const now = new Date();
+  for (const project of projects) {
+    const values = PROJECT_COLUMNS.map((col) => col.getValue(project, now));
+    tvp.rows.add(...values);
+  }
+
   await pool.request().bulk(tvp);
   console.log(
-    `✅ Bulk‐loaded ${projects.length} new projects into [rally].[Projects]`
+    `✅ Bulk‐loaded ${projects.length} projects into [rally].[Projects]`
   );
 }
 
-// 3) Kick it all off, skipping the empty‐set case
-async function main() {
-  console.log("⏳ Fetching Projects from Rally…");
-  const allProjects = await getProjectsFromRally();
+// Kick off the pipeline with our shared helper:
 
-  if (allProjects.length === 0) {
-    console.log("⚠️  No Projects found; nothing to insert.");
-    return;
-  }
-
-  console.log(
-    `🔎 ${allProjects.length} Projects retrieved. Starting bulk insert…`
-  );
-  try {
-    await bulkInsertProjects(allProjects);
-    console.log("🎉 Done!");
-    process.exit(0);
-  } catch (err) {
-    console.error("🚨 Bulk‐load failed:", err);
-    process.exit(1);
-  }
-}
-
-main();
-
-
-// Debugging: log the retrieved Projects
-//logStories();
+runPipeline<any>({
+  fetchFn: getProjectsFromRally,
+  insertFn: bulkInsertProjects,
+  itemName: "Projects",
+});

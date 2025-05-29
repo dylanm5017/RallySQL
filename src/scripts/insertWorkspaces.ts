@@ -1,9 +1,11 @@
 import { fetchWorkspaces, Workspace } from "../apis/workspaces";
+import { WORKSPACE_COLUMNS } from "../schema/WORKSPACE_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
+import { runPipeline } from "./scriptRunner";
 
-// Retrieve the Workspaces from Rally.
-async function getWorkspacesFromRally(): Promise<Workspace[]> {
+// Retrieve the Workspaces from Rally
+export async function getWorkspacesFromRally(): Promise<Workspace[]> {
   try {
     return await fetchWorkspaces();
   } catch (error) {
@@ -12,71 +14,33 @@ async function getWorkspacesFromRally(): Promise<Workspace[]> {
   }
 }
 
-// Log the retrieved Workspaces. Useful for debugging.
-async function logStories(): Promise<void> {
-  const Stories = await getWorkspacesFromRally();
-  if (Stories.length > 0) {
-    console.log("Retrieved Stories from Rally:", Stories);
-  } else {
-    console.log("No Stories found in Rally.");
-  }
-}
-
-// Bulk‐insert via TVP
 export async function bulkInsertWorkspaces(
   workspaces: Workspace[]
 ): Promise<void> {
   const pool = await dbPool;
-
-  // 1) Define a TVP matching [rally].[Workspaces]
   const tvp = new sql.Table("rally.Workspaces");
-  tvp.columns.add("rally_object_id", sql.BigInt, { nullable: false });
-  tvp.columns.add("name", sql.NVarChar(255), { nullable: false });
-  tvp.columns.add("created_at", sql.DateTime2, { nullable: false });
-  tvp.columns.add("updated_at", sql.DateTime2, { nullable: false });
 
-  // 2) Load rows
-  const now = new Date();
-  for (const { ObjectID, Name } of workspaces) {
-    tvp.rows.add(
-      ObjectID, // BigInt
-      Name, // string
-      now, // datetime2
-      now // datetime2
-    );
+  for (const col of WORKSPACE_COLUMNS) {
+    tvp.columns.add(col.name, col.type, col.options);
   }
 
-  // 3) Fire the bulk operation
+  const now = new Date();
+  for (const workspace of workspaces) {
+    const values = WORKSPACE_COLUMNS.map((col) => col.getValue(workspace, now));
+    tvp.rows.add(...values);
+  }
+
   await pool.request().bulk(tvp);
   console.log(
     `✅ Bulk‐loaded ${workspaces.length} workspaces into [rally].[Workspaces]`
   );
 }
 
-// Entry point
-async function main() {
-  console.log("⏳ Fetching Workspaces from Rally…");
-  const allWorkspaces = await getWorkspacesFromRally();
+// Kick off the pipeline with our shared helper:
+runPipeline<Workspace>({
+  fetchFn: getWorkspacesFromRally,
+  insertFn: bulkInsertWorkspaces,
+  itemName: "Workspaces",
+});
 
-  if (allWorkspaces.length === 0) {
-    console.log("⚠️  No Workspaces found; nothing to insert.");
-    return;
-  }
 
-  console.log(
-    `🔎 ${allWorkspaces.length} Workspaces retrieved. Starting bulk insert…`
-  );
-  try {
-    await bulkInsertWorkspaces(allWorkspaces);
-    console.log("🎉 Done!");
-    process.exit(0);
-  } catch (err) {
-    console.error("🚨 Bulk‐load failed:", err);
-    process.exit(1);
-  }
-}
-
-main();
-
-// Used for debugging purposes
-// logStories();

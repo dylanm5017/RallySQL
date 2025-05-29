@@ -1,0 +1,59 @@
+import sql from "mssql";
+import { Feature } from "../apis/features";
+import { Story } from "../apis/stories";
+
+/*  tvp.columns.add("rally_object_id", sql.BigInt, { nullable: false });
+  tvp.columns.add("name", sql.NVarChar(255), { nullable: false });
+  tvp.columns.add("_type", sql.NVarChar(255), { nullable: false });
+  tvp.columns.add("rally_formatted_id", sql.NVarChar(255), { nullable: false });
+  tvp.columns.add("created_at", sql.DateTime2, {
+    nullable: false,
+  });
+  tvp.columns.add("updated_at", sql.DateTime2, {
+    nullable: false,
+  });
+*/
+
+export const STROY_COLUMNS: Array<{
+  name: string;
+  type: any;
+  options?: sql.IColumnOptions;
+  getValue: (story: Story, now: Date) => any;
+}> = [
+  {
+    name: "rally_object_id",
+    type: sql.BigInt,
+    options: { nullable: false },
+    getValue: (story) => story.ObjectID,
+  },
+  {
+    name: "name",
+    type: sql.NVarChar(255),
+    options: { nullable: false },
+    getValue: (story) => story.Name || "",
+  },
+  {
+    name: "_type",
+    type: sql.NVarChar(255),
+    options: { nullable: false },
+    getValue: (story) => story._type || "",
+  },
+  {
+    name: "rally_formatted_id",
+    type: sql.NVarChar(255),
+    options: { nullable: false },
+    getValue: (story) => story.FormattedID || "",
+  },
+  {
+    name: "created_at",
+    type: sql.DateTime2,
+    options: { nullable: false },
+    getValue: (story, now) => story.CreatedAt || now,
+  },
+  {
+    name: "updated_at",
+    type: sql.DateTime2,
+    options: { nullable: false },
+    getValue: (story, now) => story.UpdatedAt || now,
+  },
+];

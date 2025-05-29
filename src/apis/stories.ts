@@ -6,6 +6,8 @@ export interface Story {
   ObjectID: number;
   _type: string;
   FormattedID: string;
+  CreatedAt?: Date;
+  UpdatedAt?: Date;
 }
 
 // Fetch the first 10 stories, no filters

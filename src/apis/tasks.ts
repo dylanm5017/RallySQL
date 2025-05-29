@@ -16,6 +16,8 @@ export interface Task {
   Iteration?: string;
   c_Billable: boolean;
   c_Meeting: boolean;
+  CreatedAt?: Date;
+  UpdatedAt?: Date;
 }
 
 // Fetch the first 10 stories, no filters
