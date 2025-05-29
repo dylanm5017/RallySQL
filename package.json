@@ -6,6 +6,7 @@
     "project": "ts-node src/scripts/insertProjects.ts",
     "story": "ts-node src/scripts/insertStories.ts",
     "task": "ts-node src/scripts/insertTasks.ts",
+    "feature": "ts-node src/scripts/insertFeatures.ts",
     "build": "tsc"
   },
   "keywords": [],
