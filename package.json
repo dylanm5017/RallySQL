@@ -8,6 +8,7 @@
     "task": "ts-node src/scripts/insertTasks.ts",
     "feature": "ts-node src/scripts/insertFeatures.ts",
     "epic": "ts-node src/scripts/insertEpics.ts",
+    "company": "ts-node src/scripts/insertCompanies.ts",
     "build": "tsc"
   },
   "keywords": [],
