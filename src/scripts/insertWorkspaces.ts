@@ -1,5 +1,8 @@
 import { fetchWorkspaces, Workspace } from "../apis/workspaces";
-import { WORKSPACE_COLUMNS } from "../schema/WORKSPACE_COLUMNS";
+import {
+  SQL_CREATE_WORKSPACE_TABLE,
+  WORKSPACE_COLUMNS,
+} from "../schema/WORKSPACE_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "./scriptRunner";
@@ -19,6 +22,27 @@ export async function bulkInsertWorkspaces(
 ): Promise<void> {
   const pool = await dbPool;
   const tvp = new sql.Table("rally.Workspaces");
+
+  console.log();
+
+  // Log if the workspace table exist
+  const tableExists = await pool
+    .request()
+    .query(
+      "SELECT * FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'Workspaces'"
+    );
+  if (tableExists.recordset.length === 0) {
+    console.error("🚨 [rally].[Workspaces] table does not exist!");
+
+    // Create the table if it doesn't exist
+    await pool.request().query(SQL_CREATE_WORKSPACE_TABLE);
+    console.log("✅ Created [rally].[Workspaces] table.");
+    return;
+  }
+  // process exit for debugging
+  console.log(
+    `🔄 Preparing to bulk insert ${workspaces.length} workspaces into [rally].[Workspaces]`
+  );
 
   for (const col of WORKSPACE_COLUMNS) {
     tvp.columns.add(col.name, col.type, col.options);

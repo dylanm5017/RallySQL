@@ -2,6 +2,15 @@ import sql from "mssql";
 import { Workspace } from "../apis/workspaces";
 import { ColumnDef } from "./COLUMN_TYPE";
 
+export const SQL_CREATE_WORKSPACE_TABLE = `
+        CREATE TABLE [rally].[Workspaces] (
+          [rally_object_id] BIGINT NOT NULL,
+          [name] NVARCHAR(255) NOT NULL,
+          [created_at] DATETIME2 NOT NULL,
+          [updated_at] DATETIME2 NOT NULL,
+          PRIMARY KEY ([rally_object_id])
+        )`;
+
 export const WORKSPACE_COLUMNS: ColumnDef<Workspace>[] = [
   {
     name: "rally_object_id",
