@@ -35,7 +35,7 @@ export async function bulkInsertProjects(projects: any[]): Promise<void> {
 
   await pool.request().bulk(tvp);
   console.log(
-    `✅ Bulk‐loaded ${projects.length} projects into [rally].[Projects]`
+    `Bulk‐loaded ${projects.length} projects into [rally].[Projects]`
   );
 }
 

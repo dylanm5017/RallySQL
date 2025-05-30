@@ -35,7 +35,7 @@ export async function bulkInsertWorkspaces(
 
   await pool.request().bulk(tvp);
   console.log(
-    `✅ Bulk‐loaded ${workspaces.length} workspaces into [rally].[Workspaces]`
+    `Bulk‐loaded ${workspaces.length} workspaces into [rally].[Workspaces]`
   );
 }
 

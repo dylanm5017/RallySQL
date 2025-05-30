@@ -35,7 +35,7 @@ export async function bulkInsertFeatures(features: Feature[]): Promise<void> {
 
   await pool.request().bulk(tvp);
   console.log(
-    `✅ Bulk‐loaded ${features.length} features into [rally].[Features]`
+    `Bulk‐loaded ${features.length} features into [rally].[Features]`
   );
 }
 

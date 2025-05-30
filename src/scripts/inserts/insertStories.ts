@@ -33,9 +33,7 @@ export async function bulkInsertStories(stories: any[]): Promise<void> {
   }
 
   await pool.request().bulk(tvp);
-  console.log(
-    `✅ Bulk‐loaded ${stories.length} stories into [rally].[Stories]`
-  );
+  console.log(`Bulk‐loaded ${stories.length} stories into [rally].[Stories]`);
 }
 
 export async function getAndInsertStories(): Promise<void> {

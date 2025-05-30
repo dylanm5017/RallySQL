@@ -13,7 +13,7 @@ async function main() {
       getAndInsertCompanies(),
       getAndInsertEpics(),
       getAndInsertProjects(),
-      getAndInsertTasks(),
+      // getAndInsertTasks(),
     ]);
     console.log("All pipelines finished successfully.");
     process.exit(0);

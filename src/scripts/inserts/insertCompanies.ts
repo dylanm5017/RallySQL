@@ -35,7 +35,7 @@ export async function bulkInsertCompanies(companies: Company[]): Promise<void> {
 
   await pool.request().bulk(tvp);
   console.log(
-    `✅ Bulk‐loaded ${companies.length} companies into [rally].[Companies]`
+    `Bulk‐loaded ${companies.length} companies into [rally].[Companies]`
   );
 }
 
