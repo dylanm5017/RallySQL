@@ -3,13 +3,6 @@
   "version": "1.0.0",
   "scripts": {
     "setup": "ts-node src/scripts/main.ts",
-    "workspace": "ts-node src/scripts/insertWorkspaces.ts",
-    "project": "ts-node src/scripts/insertProjects.ts",
-    "story": "ts-node src/scripts/insertStories.ts",
-    "task": "ts-node src/scripts/insertTasks.ts",
-    "feature": "ts-node src/scripts/insertFeatures.ts",
-    "epic": "ts-node src/scripts/insertEpics.ts",
-    "company": "ts-node src/scripts/insertCompanies.ts",
     "build": "tsc"
   },
   "keywords": [],
