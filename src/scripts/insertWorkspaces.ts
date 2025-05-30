@@ -36,8 +36,7 @@ export async function bulkInsertWorkspaces(
 
     // Create the table if it doesn't exist
     await pool.request().query(SQL_CREATE_WORKSPACE_TABLE);
-    console.log("✅ Created [rally].[Workspaces] table.");
-    return;
+    console.log("✅ Created [rally].[Workspaces] table."); 
   }
   // process exit for debugging
   console.log(

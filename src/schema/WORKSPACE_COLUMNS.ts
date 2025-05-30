@@ -4,11 +4,14 @@ import { ColumnDef } from "./COLUMN_TYPE";
 
 export const SQL_CREATE_WORKSPACE_TABLE = `
         CREATE TABLE [rally].[Workspaces] (
+          [id] [bigint] IDENTITY(1,1) NOT NULL,
           [rally_object_id] BIGINT NOT NULL,
           [name] NVARCHAR(255) NOT NULL,
           [created_at] DATETIME2 NOT NULL,
           [updated_at] DATETIME2 NOT NULL,
-          PRIMARY KEY ([rally_object_id])
+          CONSTRAINT [PK_Workspace_Id] PRIMARY KEY CLUSTERED(
+        [id] ASC
+      )
         )`;
 
 export const WORKSPACE_COLUMNS: ColumnDef<Workspace>[] = [
