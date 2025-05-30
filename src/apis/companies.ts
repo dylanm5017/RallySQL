@@ -1,4 +1,6 @@
 import rallyClient from "../clients/rallyClient";
+import { ColumnDef } from "../schema/COLUMN_TYPE";
+import { COMPANY_COLUMNS } from "../schema/COMPANY_COLUMNS";
 
 // Define types or interfaces for better type safety
 export interface Company {
@@ -26,84 +28,14 @@ export interface Company {
   c_TargetBillHours?: number;
 }
 
-// Fetch the first 10 companies, no filters
-export const fetchCompany = async (): Promise<Company[]> => {
-  const { Results } = await rallyClient.query({
-    type: "PortfolioItem/Company",
-    fetch: [
-      "Name",
-      "ObjectID",
-      "CreationDate",
-      "Workspace",
-      "CreatedBy",
-      "Description",
-      "FormattedID",
-      "LastUpdateDate",
-      "Owner",
-      "Project",
-      "State",
-      "PlannedEndDate",
-      "PlannedStartDate",
-      "c_ClientPreSubContractRate",
-      "c_FixedBidRate",
-      "c_HourlyRate",
-      "c_MSA",
-      "c_QuickbooksCustomerNameID",
-      "c_QuickbooksServices",
-      "c_SOWExpiration",
-      "c_SprintlyBillTarget",
-      "c_TargetBillHours",
-    ],
-    limit: 1,
-  });
+function hasRallyField(
+  col: ColumnDef<Company>
+): col is ColumnDef<Company> & { rallyField: keyof Company } {
+  return typeof col.rallyField === "string";
+}
 
-  // Flatten nested objects
-  Results.forEach((item: any) => {
-    if (item.Workspace) item.Workspace = item.Workspace.ObjectID;
-    if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
-    if (item.Owner) item.Owner = item.Owner._refObjectName;
-    if (item.Project) item.Project = item.Project.ObjectID;
-    if (item.State) item.State = item.State._refObjectName;
-  });
-
-  return Results.map(
-    (item: any) =>
-      ({
-        Name: item.Name,
-        ObjectID: item.ObjectID,
-        CreationDate: item.CreationDate
-          ? new Date(item.CreationDate)
-          : undefined,
-        Workspace: item.Workspace,
-        CreatedBy: item.CreatedBy,
-        Description: item.Description,
-        FormattedID: item.FormattedID,
-        LastUpdateDate: item.LastUpdateDate
-          ? new Date(item.LastUpdateDate)
-          : undefined,
-        Owner: item.Owner,
-        Project: item.Project,
-        State: item.State,
-        PlannedStartDate: item.PlannedStartDate
-          ? new Date(item.PlannedStartDate)
-          : undefined,
-        PlannedEndDate: item.PlannedEndDate
-          ? new Date(item.PlannedEndDate)
-          : undefined,
-        c_ClientPreSubContractRate: item.c_ClientPreSubContractRate,
-        c_FixedBidRate: item.c_FixedBidRate,
-        c_HourlyRate: item.c_HourlyRate,
-        c_MSA: item.c_MSA,
-        c_QuickbooksCustomerNameID: item.c_QuickbooksCustomerNameID,
-        c_QuickbooksServices: item.c_QuickbooksServices,
-        c_SOWExpiration: item.c_SOWExpiration
-          ? new Date(item.c_SOWExpiration)
-          : undefined,
-        c_SprintlyBillTarget: item.c_SprintlyBillTarget,
-        c_TargetBillHours: item.c_TargetBillHours,
-      } as Company)
-  );
-};
+const rallyCols = COMPANY_COLUMNS.filter(hasRallyField);
+const fetchFields = rallyCols.map((c) => c.rallyField);
 
 // Multi‐page fetch for Companies
 export const fetchAllCompany = async (): Promise<Company[]> => {
@@ -115,30 +47,7 @@ export const fetchAllCompany = async (): Promise<Company[]> => {
   while (allCompanies.length < totalResultCount) {
     const { Results, TotalResultCount } = await rallyClient.query({
       type: "PortfolioItem/Company",
-      fetch: [
-        "Name",
-        "ObjectID",
-        "CreationDate",
-        "Workspace",
-        "CreatedBy",
-        "Description",
-        "FormattedID",
-        "LastUpdateDate",
-        "Owner",
-        "Project",
-        "State",
-        "PlannedEndDate",
-        "PlannedStartDate",
-        "c_ClientPreSubContractRate",
-        "c_FixedBidRate",
-        "c_HourlyRate",
-        "c_MSA",
-        "c_QuickbooksCustomerNameID",
-        "c_QuickbooksServices",
-        "c_SOWExpiration",
-        "c_SprintlyBillTarget",
-        "c_TargetBillHours",
-      ],
+      fetch: fetchFields,
       pagesize: pageSize,
       limit: Infinity,
       start,

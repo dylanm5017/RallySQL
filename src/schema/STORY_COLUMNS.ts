@@ -1,6 +1,7 @@
 import sql from "mssql";
 import { Feature } from "../apis/features";
 import { Story } from "../apis/stories";
+import { ColumnDef } from "./COLUMN_TYPE";
 
 /*  tvp.columns.add("rally_object_id", sql.BigInt, { nullable: false });
   tvp.columns.add("name", sql.NVarChar(255), { nullable: false });
@@ -14,34 +15,33 @@ import { Story } from "../apis/stories";
   });
 */
 
-export const STROY_COLUMNS: Array<{
-  name: string;
-  type: any;
-  options?: sql.IColumnOptions;
-  getValue: (story: Story, now: Date) => any;
-}> = [
+export const STROY_COLUMNS: ColumnDef<Story>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
     options: { nullable: false },
+    rallyField: "ObjectID",
     getValue: (story) => story.ObjectID,
   },
   {
     name: "name",
     type: sql.NVarChar(255),
     options: { nullable: false },
+    rallyField: "Name",
     getValue: (story) => story.Name || "",
   },
   {
     name: "_type",
     type: sql.NVarChar(255),
     options: { nullable: false },
+    rallyField: "_type",
     getValue: (story) => story._type || "",
   },
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
     options: { nullable: false },
+    rallyField: "FormattedID",
     getValue: (story) => story.FormattedID || "",
   },
   {

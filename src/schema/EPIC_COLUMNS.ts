@@ -1,130 +1,147 @@
 import sql from "mssql";
 import { Epic } from "../apis/epics";
 import { safeString } from "../utils/stringUtils";
+import { ColumnDef } from "./COLUMN_TYPE";
 
-export const EPIC_COLUMNS: Array<{
-  name: string;
-  type: any;
-  options?: sql.IColumnOptions;
-  getValue: (epic: Epic, now: Date) => any;
-}> = [
+export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
     options: { nullable: false },
+    rallyField: "ObjectID",
     getValue: (epic) => epic.ObjectID,
   },
   {
     name: "name",
     type: sql.NVarChar(255),
     options: { nullable: false },
+    rallyField: "Name",
     getValue: (epic) => safeString(epic.Name, 255)!,
   },
   {
     name: "description",
     type: sql.NVarChar(sql.MAX),
+    options: { nullable: true },
+    rallyField: "Description",
     getValue: (epic) => safeString(epic.Description),
   },
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
     options: { nullable: false },
+    rallyField: "FormattedID",
     getValue: (epic) => safeString(epic.FormattedID, 255)!,
   },
   {
     name: "workspace",
     type: sql.BigInt,
     options: { nullable: true },
+    rallyField: "Workspace",
     getValue: (epic) => epic.Workspace ?? null,
   },
   {
     name: "project",
     type: sql.BigInt,
     options: { nullable: true },
+    rallyField: "Project",
     getValue: (epic) => epic.Project ?? null,
   },
   {
     name: "created_by",
     type: sql.NVarChar(255),
     options: { nullable: true },
+    rallyField: "CreatedBy",
     getValue: (epic) => safeString(epic.CreatedBy, 255),
   },
   {
     name: "owner",
     type: sql.NVarChar(255),
     options: { nullable: true },
+    rallyField: "Owner",
     getValue: (epic) => safeString(epic.Owner, 255),
   },
   {
     name: "planned_start_date",
     type: sql.DateTime2,
     options: { nullable: true },
+    rallyField: "PlannedStartDate",
     getValue: (epic) => epic.PlannedStartDate ?? null,
   },
   {
     name: "planned_end_date",
     type: sql.DateTime2,
     options: { nullable: true },
+    rallyField: "PlannedEndDate",
     getValue: (epic) => epic.PlannedEndDate ?? null,
   },
   {
     name: "c_ClientPreSubContractRate",
     type: sql.Decimal(19, 4),
     options: { nullable: true },
+    rallyField: "c_ClientPreSubContractRate",
     getValue: (epic) => epic.c_ClientPreSubContractRate ?? null,
   },
   {
     name: "c_FixedBidRate",
     type: sql.Decimal(19, 4),
     options: { nullable: true },
+    rallyField: "c_FixedBidRate",
     getValue: (epic) => epic.c_FixedBidRate ?? null,
   },
   {
     name: "c_HourlyRate",
     type: sql.Decimal(19, 4),
     options: { nullable: true },
+    rallyField: "c_HourlyRate",
     getValue: (epic) => epic.c_HourlyRate ?? null,
   },
   {
     name: "c_MSA",
     type: sql.NVarChar(255),
     options: { nullable: true },
+    rallyField: "c_MSA",
     getValue: (epic) => safeString(epic.c_MSA, 255),
   },
   {
     name: "c_NDA",
     type: sql.NVarChar(255),
     options: { nullable: true },
+    rallyField: "c_NDA",
     getValue: (epic) => safeString(epic.c_NDA, 255),
   },
   {
     name: "c_QuickbooksCustomerNameID",
     type: sql.NVarChar(255),
     options: { nullable: true },
+    rallyField: "c_QuickbooksCustomerNameID",
     getValue: (epic) => safeString(epic.c_QuickbooksCustomerNameID, 255),
   },
   {
     name: "c_QuickbooksServices",
     type: sql.NVarChar(255),
     options: { nullable: true },
+    rallyField: "c_QuickbooksServices",
     getValue: (epic) => safeString(epic.c_QuickbooksServices, 255),
   },
   {
     name: "c_SOWExpiration",
     type: sql.DateTime2,
     options: { nullable: true },
+    rallyField: "c_SOWExpiration",
     getValue: (epic) => epic.c_SOWExpiration ?? null,
   },
   {
     name: "c_TargetBillHours",
     type: sql.Decimal(19, 4),
     options: { nullable: true },
+    rallyField: "c_TargetBillHours",
     getValue: (epic) => epic.c_TargetBillHours ?? null,
   },
   {
     name: "parent",
     type: sql.BigInt,
     options: { nullable: true },
+    rallyField: "Parent",
     getValue: (epic) => epic.Parent ?? null,
   },
   {

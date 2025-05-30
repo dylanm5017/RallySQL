@@ -1,4 +1,6 @@
 import rallyClient from "../clients/rallyClient";
+import { ColumnDef } from "../schema/COLUMN_TYPE";
+import { FEATURE_COLUMNS } from "../schema/FEATURE_COLUMNS";
 
 // Define types or interfaces for better type safety
 export interface Feature {
@@ -19,68 +21,14 @@ export interface Feature {
   State?: string;
 }
 
-// Fetch a list of features, limited to 10
-export const fetchFeatures = async (): Promise<Feature[]> => {
-  const { Results } = await rallyClient.query({
-    type: "PortfolioItem/Feature",
-    fetch: [
-      "Name",
-      "ObjectID",
-      "CreationDate",
-      "Workspace",
-      "Project",
-      "CreatedBy",
-      "Description",
-      "FormattedID",
-      "Owner",
-      "PlannedStartDate",
-      "PlannedEndDate",
-      "c_QuickbooksCustomerNameID",
-      "c_QuickbooksServices",
-      "c_SOWExpiration",
-      "State",
-    ],
-    limit: 10,
-  });
+function hasRallyField(
+  col: ColumnDef<Feature>
+): col is ColumnDef<Feature> & { rallyField: keyof Feature } {
+  return typeof col.rallyField === "string";
+}
 
-  // Flatten nested objects for all results
-  Results.forEach((item: any) => {
-    if (item.Workspace) item.Workspace = item.Workspace.ObjectID;
-    if (item.Project) item.Project = item.Project.ObjectID;
-    if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
-    if (item.Owner) item.Owner = item.Owner._refObjectName;
-    if (item.State) item.State = item.State._refObjectName;
-  });
-
-  return Results.map(
-    (item: any) =>
-      ({
-        Name: item.Name,
-        ObjectID: item.ObjectID,
-        CreationDate: item.CreationDate
-          ? new Date(item.CreationDate)
-          : undefined,
-        Workspace: item.Workspace,
-        Project: item.Project,
-        CreatedBy: item.CreatedBy,
-        Description: item.Description,
-        FormattedID: item.FormattedID,
-        Owner: item.Owner,
-        PlannedStartDate: item.PlannedStartDate
-          ? new Date(item.PlannedStartDate)
-          : undefined,
-        PlannedEndDate: item.PlannedEndDate
-          ? new Date(item.PlannedEndDate)
-          : undefined,
-        c_QuickbooksCustomerNameID: item.c_QuickbooksCustomerNameID,
-        c_QuickbooksServices: item.c_QuickbooksServices,
-        c_SOWExpiration: item.c_SOWExpiration
-          ? new Date(item.c_SOWExpiration)
-          : undefined,
-        State: item.State,
-      } as Feature)
-  );
-};
+const rallyCols = FEATURE_COLUMNS.filter(hasRallyField);
+const fetchFields = rallyCols.map((c) => c.rallyField);
 
 // Multi‐page fetch for Features
 export const fetchAllFeatures = async (): Promise<Feature[]> => {
@@ -92,23 +40,7 @@ export const fetchAllFeatures = async (): Promise<Feature[]> => {
   while (allFeatures.length < totalResultCount) {
     const { Results, TotalResultCount } = await rallyClient.query({
       type: "PortfolioItem/Feature",
-      fetch: [
-        "Name",
-        "ObjectID",
-        "CreationDate",
-        "Workspace",
-        "Project",
-        "CreatedBy",
-        "Description",
-        "FormattedID",
-        "Owner",
-        "PlannedStartDate",
-        "PlannedEndDate",
-        "c_QuickbooksCustomerNameID",
-        "c_QuickbooksServices",
-        "c_SOWExpiration",
-        "State",
-      ],
+      fetch: fetchFields,
       pagesize: pageSize,
       limit: Infinity, // ensure the toolkit will keep paging
       start,

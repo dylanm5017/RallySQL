@@ -1,4 +1,6 @@
 import rallyClient from "../clients/rallyClient";
+import { ColumnDef } from "../schema/COLUMN_TYPE";
+import { STROY_COLUMNS } from "../schema/STORY_COLUMNS";
 
 // Define types for just the fields you need
 export interface Story {
@@ -10,27 +12,14 @@ export interface Story {
   UpdatedAt?: Date;
 }
 
-// Fetch the first 10 stories, no filters
-export const fetchStories = async (): Promise<Story[]> => {
-  const { Results } = await rallyClient.query({
-    type: "hierarchicalrequirement",
-    fetch: ["Name", "ObjectID", "_type", "FormattedID"],
-    limit: 1,
-  });
+function hasRallyField(
+  col: ColumnDef<Story>
+): col is ColumnDef<Story> & { rallyField: keyof Story } {
+  return typeof col.rallyField === "string";
+}
 
-  // Log the raw results for debugging
-  // console.log("Raw Results:", Results);
-
-  return Results.map(
-    (item: any) =>
-      ({
-        Name: item._refObjectName,
-        ObjectID: item.ObjectID,
-        _type: item._type,
-        FormattedID: item.FormattedID,
-      } as Story)
-  );
-};
+const rallyCols = STROY_COLUMNS.filter(hasRallyField);
+const fetchFields = rallyCols.map((c) => c.rallyField);
 
 // Multi Story Select
 export const fetchAllStories = async (): Promise<Story[]> => {
@@ -42,7 +31,7 @@ export const fetchAllStories = async (): Promise<Story[]> => {
   while (allStories.length < totalResultCount) {
     const response = await rallyClient.query({
       type: "hierarchicalrequirement",
-      fetch: ["Name", "ObjectID", "_type", "FormattedID"],
+      fetch: fetchFields,
       start,
       limit: pageSize,
     });

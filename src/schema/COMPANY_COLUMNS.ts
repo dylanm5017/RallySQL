@@ -1,118 +1,152 @@
 import sql from "mssql";
 import { safeString } from "../utils/stringUtils";
 import { Company } from "../apis/companies";
+import { ColumnDef } from "./COLUMN_TYPE";
 
-export const COMPANY_COLUMNS: Array<{
-  name: string;
-  type: any;
-  options?: sql.IColumnOptions;
-  getValue: (comp: Company, now: Date) => any;
-}> = [
+export const COMPANY_COLUMNS: ColumnDef<Company>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
     options: { nullable: false },
+    rallyField: "ObjectID",
     getValue: (comp) => comp.ObjectID,
   },
   {
     name: "name",
     type: sql.NVarChar(255),
     options: { nullable: false },
+    rallyField: "Name",
     getValue: (comp) => safeString(comp.Name, 255)!,
   },
   {
     name: "description",
     type: sql.NVarChar(sql.MAX),
+    options: { nullable: true },
     getValue: (comp) => safeString(comp.Description),
   },
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
+
     getValue: (comp) => safeString(comp.FormattedID, 255),
   },
   {
     name: "workspace",
     type: sql.BigInt,
+    options: { nullable: true },
+    rallyField: "Workspace",
     getValue: (comp) => comp.Workspace ?? null,
   },
   {
     name: "created_by",
     type: sql.NVarChar(255),
+    options: { nullable: true },
+    rallyField: "CreatedBy",
     getValue: (comp) => safeString(comp.CreatedBy, 255),
   },
   {
     name: "last_update_date",
     type: sql.DateTime2,
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
     getValue: (comp) => comp.LastUpdateDate ?? null,
   },
   {
     name: "owner",
     type: sql.NVarChar(255),
+    options: { nullable: true },
+    rallyField: "Owner",
     getValue: (comp) => safeString(comp.Owner, 255),
   },
   {
     name: "project",
     type: sql.BigInt,
+    options: { nullable: true },
+    rallyField: "Project",
     getValue: (comp) => comp.Project ?? null,
   },
   {
     name: "state",
     type: sql.NVarChar(255),
+    options: { nullable: true },
+    rallyField: "State",
     getValue: (comp) => safeString(comp.State, 255),
   },
   {
     name: "planned_start_date",
     type: sql.DateTime2,
+    options: { nullable: true },
+    rallyField: "PlannedStartDate",
     getValue: (comp) => comp.PlannedStartDate ?? null,
   },
   {
     name: "planned_end_date",
     type: sql.DateTime2,
+    options: { nullable: true },
+    rallyField: "PlannedEndDate",
     getValue: (comp) => comp.PlannedEndDate ?? null,
   },
   {
     name: "c_ClientPreSubContractRate",
     type: sql.Decimal(18, 2),
+    options: { nullable: true },
+    rallyField: "c_ClientPreSubContractRate",
     getValue: (comp) => comp.c_ClientPreSubContractRate ?? null,
   },
   {
     name: "c_FixedBidRate",
     type: sql.Decimal(18, 2),
+    options: { nullable: true },
+    rallyField: "c_FixedBidRate",
     getValue: (comp) => comp.c_FixedBidRate ?? null,
   },
   {
     name: "c_HourlyRate",
     type: sql.Decimal(18, 2),
+    options: { nullable: true },
+    rallyField: "c_HourlyRate",
     getValue: (comp) => comp.c_HourlyRate ?? null,
   },
   {
     name: "c_MSA",
     type: sql.Bit,
+    options: { nullable: true },
+    rallyField: "c_MSA",
     getValue: (comp) => comp.c_MSA ?? null,
   },
   {
     name: "c_QuickbooksCustomerNameID",
     type: sql.NVarChar(255),
+    options: { nullable: true },
+    rallyField: "c_QuickbooksCustomerNameID",
     getValue: (comp) => safeString(comp.c_QuickbooksCustomerNameID, 255),
   },
   {
     name: "c_QuickbooksServices",
     type: sql.NVarChar(255),
+    options: { nullable: true },
+    rallyField: "c_QuickbooksServices",
     getValue: (comp) => safeString(comp.c_QuickbooksServices, 255),
   },
   {
     name: "c_SOWExpiration",
     type: sql.DateTime2,
+    options: { nullable: true },
+    rallyField: "c_SOWExpiration",
     getValue: (comp) => comp.c_SOWExpiration ?? null,
   },
   {
     name: "c_SprintlyBillTarget",
     type: sql.Decimal(18, 2),
+    options: { nullable: true },
+    rallyField: "c_SprintlyBillTarget",
     getValue: (comp) => comp.c_SprintlyBillTarget ?? null,
   },
   {
     name: "c_TargetBillHours",
     type: sql.Decimal(18, 2),
+    options: { nullable: true },
+    rallyField: "c_TargetBillHours",
     getValue: (comp) => comp.c_TargetBillHours ?? null,
   },
   {
