@@ -1,16 +1,16 @@
-import { Epic, fetchAllEpics } from "../apis/epics";
-import { EPIC_COLUMNS } from "../schema/EPIC_COLUMNS";
-import { dbPool } from "../clients/dbClient";
+import { Epic, fetchAllEpics } from "../../apis/epics";
+import { EPIC_COLUMNS } from "../../schema/EPIC_COLUMNS";
+import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "./scriptRunner";
-import { ensureTableExists } from "./ensureTableExists";
+import { runPipeline } from "../scriptRunner";
+import { ensureTableExists } from "../ensureTableExists";
 
 // Retrieve the Epics from Rally
 export async function getEpicsFromRally(): Promise<Epic[]> {
   try {
     return await fetchAllEpics();
   } catch (error) {
-    console.error("🚨 Error fetching Epics from Rally:", error);
+    console.error("Error fetching Epics from Rally:", error);
     return [];
   }
 }
@@ -34,12 +34,14 @@ export async function bulkInsertEpics(epics: Epic[]): Promise<void> {
   }
 
   await pool.request().bulk(tvp);
-  console.log(`✅ Bulk‐loaded ${epics.length} epics into [rally].[Epics]`);
+  console.log(`Bulk‐loaded ${epics.length} epics into [rally].[Epics]`);
 }
 
-// Kick off the pipeline with our shared helper:
-runPipeline<Epic>({
-  fetchFn: getEpicsFromRally,
-  insertFn: bulkInsertEpics,
-  itemName: "Epics",
-});
+export async function getAndInsertEpics(): Promise<void> {
+  // Kick off the pipeline with our shared helper:
+  await runPipeline<Epic>({
+    fetchFn: getEpicsFromRally,
+    insertFn: bulkInsertEpics,
+    itemName: "Epics",
+  });
+}

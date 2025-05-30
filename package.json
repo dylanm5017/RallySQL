@@ -2,6 +2,7 @@
   "name": "sqlnodeplayground",
   "version": "1.0.0",
   "scripts": {
+    "setup": "ts-node src/scripts/main.ts",
     "workspace": "ts-node src/scripts/insertWorkspaces.ts",
     "project": "ts-node src/scripts/insertProjects.ts",
     "story": "ts-node src/scripts/insertStories.ts",

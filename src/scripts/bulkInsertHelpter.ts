@@ -134,18 +134,18 @@ export async function genericBulkInsert<T>(
   try {
     tableSchema = await fetchTableSchema(pool, table);
   } catch (err) {
-    console.warn(`⚠️ Could not read schema of [${table}]:`, err);
+    console.warn(`Could not read schema of [${table}]:`, err);
   }
 
   // 3) Attempt bulk insert
   try {
     await pool.request().bulk(tvp);
-    console.log(`✅ Bulk‐loaded ${items.length} records into [${table}]`);
+    console.log(`Bulk‐loaded ${items.length} records into [${table}]`);
   } catch (bulkErr) {
-    console.error(`🚨 Bulk insert into [${table}] failed:`, bulkErr);
+    console.error(`Bulk insert into [${table}] failed:`, bulkErr);
 
     // 4) Log your TVP schema
-    console.group("🔍 TVP definition:");
+    console.group("TVP definition:");
     for (const c of tvp.columns) {
       console.log(
         ` - ${c.name} : ${c.type.toString()} ` +
@@ -158,16 +158,16 @@ export async function genericBulkInsert<T>(
 
     // 5) Log the real table schema & diffs
     if (tableSchema) {
-      console.group("🔍 Real table schema:");
+      console.group("Real table schema:");
       console.table(tableSchema);
       console.groupEnd();
 
       const diffs = diffSchemas(colsMeta, tableSchema);
       if (diffs.length) {
-        console.error("⚠️ Schema mismatches:");
+        console.error("Schema mismatches:");
         diffs.forEach((d) => console.error(d));
       } else {
-        console.log("✔️ No schema mismatches detected.");
+        console.log("No schema mismatches detected.");
       }
     }
 

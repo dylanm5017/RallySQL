@@ -25,13 +25,16 @@ export const COMPANY_COLUMNS: ColumnDef<Company>[] = [
     type: sql.NVarChar(sql.MAX),
     sqlType: "NVARCHAR(MAX)",
     options: { nullable: true },
+    rallyField: "Description",
     getValue: (comp) => safeString(comp.Description),
   },
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
     sqlType: "NVARCHAR(255)",
-    getValue: (comp) => safeString(comp.FormattedID, 255),
+    options: { nullable: true },
+    rallyField: "FormattedID",
+    getValue: (comp) => comp.FormattedID,
   },
   {
     name: "workspace",
@@ -171,12 +174,14 @@ export const COMPANY_COLUMNS: ColumnDef<Company>[] = [
   {
     name: "created_at",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (_comp, now) => now,
   },
   {
     name: "updated_at",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (_comp, now) => now,
   },

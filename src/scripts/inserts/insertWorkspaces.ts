@@ -1,16 +1,16 @@
-import { fetchWorkspaces, Workspace } from "../apis/workspaces";
-import { WORKSPACE_COLUMNS } from "../schema/WORKSPACE_COLUMNS";
-import { dbPool } from "../clients/dbClient";
+import { fetchWorkspaces, Workspace } from "../../apis/workspaces";
+import { WORKSPACE_COLUMNS } from "../../schema/WORKSPACE_COLUMNS";
+import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "./scriptRunner";
-import { ensureTableExists } from "./ensureTableExists";
+import { runPipeline } from "../scriptRunner";
+import { ensureTableExists } from "../ensureTableExists";
 
 // Retrieve the Workspaces from Rally
 export async function getWorkspacesFromRally(): Promise<Workspace[]> {
   try {
     return await fetchWorkspaces();
   } catch (error) {
-    console.error("🚨 Error fetching Workspaces from Rally:", error);
+    console.error("Error fetching Workspaces from Rally:", error);
     return [];
   }
 }
@@ -39,11 +39,14 @@ export async function bulkInsertWorkspaces(
   );
 }
 
-// Kick off the pipeline with our shared helper:
-runPipeline<Workspace>({
-  fetchFn: getWorkspacesFromRally,
-  insertFn: bulkInsertWorkspaces,
-  itemName: "Workspaces",
-});
-
-
+// export function to get and insert workspaces
+// This function retrieves the Workspaces from Rally and inserts them into the database
+export async function getAndInsertWorkspaces(): Promise<void> {
+  {
+    await runPipeline<Workspace>({
+      fetchFn: getWorkspacesFromRally,
+      insertFn: bulkInsertWorkspaces,
+      itemName: "Workspaces",
+    });
+  }
+}

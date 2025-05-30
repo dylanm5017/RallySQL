@@ -1,16 +1,16 @@
-import { fetchAllFeatures, Feature } from "../apis/features";
-import { FEATURE_COLUMNS } from "../schema/FEATURE_COLUMNS";
-import { dbPool } from "../clients/dbClient";
+import { fetchAllFeatures, Feature } from "../../apis/features";
+import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
+import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "./scriptRunner";
-import { ensureTableExists } from "./ensureTableExists";
+import { runPipeline } from "../scriptRunner";
+import { ensureTableExists } from "../ensureTableExists";
 
 // Retrieve the Features from Rally
 export async function getFeaturesFromRally(): Promise<Feature[]> {
   try {
     return await fetchAllFeatures();
   } catch (error) {
-    console.error("🚨 Error fetching Features from Rally:", error);
+    console.error("Error fetching Features from Rally:", error);
     return [];
   }
 }
@@ -39,9 +39,11 @@ export async function bulkInsertFeatures(features: Feature[]): Promise<void> {
   );
 }
 
-// Kick off the pipeline with our shared helper:
-runPipeline<Feature>({
-  fetchFn: getFeaturesFromRally,
-  insertFn: bulkInsertFeatures,
-  itemName: "Features",
-});
+export async function getAndInsertFeatures(): Promise<void> {
+  // Kick off the pipeline with our shared helper:
+  await runPipeline<Feature>({
+    fetchFn: getFeaturesFromRally,
+    insertFn: bulkInsertFeatures,
+    itemName: "Features",
+  });
+}

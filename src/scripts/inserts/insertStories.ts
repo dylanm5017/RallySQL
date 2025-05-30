@@ -1,16 +1,16 @@
-import { fetchAllStories } from "../apis/stories";
-import { STROY_COLUMNS } from "../schema/STORY_COLUMNS";
-import { dbPool } from "../clients/dbClient";
+import { fetchAllStories } from "../../apis/stories";
+import { STROY_COLUMNS } from "../../schema/STORY_COLUMNS";
+import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "./scriptRunner";
-import { ensureTableExists } from "./ensureTableExists";
+import { runPipeline } from "../scriptRunner";
+import { ensureTableExists } from "../ensureTableExists";
 
 // Retrieve the Stories from Rally
 export async function getStoriesFromRally(): Promise<any[]> {
   try {
     return await fetchAllStories();
   } catch (error) {
-    console.error("🚨 Error fetching Stories from Rally:", error);
+    console.error("Error fetching Stories from Rally:", error);
     return [];
   }
 }
@@ -38,9 +38,11 @@ export async function bulkInsertStories(stories: any[]): Promise<void> {
   );
 }
 
-// Kick off the pipeline with our shared helper:
-runPipeline<any>({
-  fetchFn: getStoriesFromRally,
-  insertFn: bulkInsertStories,
-  itemName: "Stories",
-});
+export async function getAndInsertStories(): Promise<void> {
+  // Kick off the pipeline with our shared helper:
+  await runPipeline<any>({
+    fetchFn: getStoriesFromRally,
+    insertFn: bulkInsertStories,
+    itemName: "Stories",
+  });
+}

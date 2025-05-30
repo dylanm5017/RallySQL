@@ -1,16 +1,16 @@
-import { fetchAllTasks, Task } from "../apis/tasks";
-import { TASK_COLUMNS } from "../schema/TASK_COLUMNS";
-import { dbPool } from "../clients/dbClient";
+import { fetchAllTasks, Task } from "../../apis/tasks";
+import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
+import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "./scriptRunner";
-import { ensureTableExists } from "./ensureTableExists";
+import { runPipeline } from "../scriptRunner";
+import { ensureTableExists } from "../ensureTableExists";
 
 // Retrieve the Tasks from Rally
 export async function getTasksFromRally(): Promise<Task[]> {
   try {
     return await fetchAllTasks();
   } catch (error) {
-    console.error("🚨 Error fetching Tasks from Rally:", error);
+    console.error("Error fetching Tasks from Rally:", error);
     return [];
   }
 }
@@ -34,12 +34,14 @@ export async function bulkInsertTasks(tasks: Task[]): Promise<void> {
   }
 
   await pool.request().bulk(tvp);
-  console.log(`✅ Bulk‐loaded ${tasks.length} tasks into [rally].[Tasks]`);
+  console.log(`Bulk‐loaded ${tasks.length} tasks into [rally].[Tasks]`);
 }
 
-// Kick off the pipeline with our shared helper:
-runPipeline<Task>({
-  fetchFn: getTasksFromRally,
-  insertFn: bulkInsertTasks,
-  itemName: "Tasks",
-});
+export async function getAndInsertTasks(): Promise<void> {
+  // Kick off the pipeline with our shared helper:
+  await runPipeline<Task>({
+    fetchFn: getTasksFromRally,
+    insertFn: bulkInsertTasks,
+    itemName: "Tasks",
+  });
+}

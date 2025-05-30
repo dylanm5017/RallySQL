@@ -5,8 +5,8 @@ import { ColumnDef } from "./COLUMN_TYPE";
 export const PROJECT_COLUMNS: ColumnDef<Project>[] = [
   {
     name: "rally_object_id",
-    type: sql.NVarChar(255),
-    sqlType: "NVARCHAR(255)",
+    type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: false },
     rallyField: "ObjectID",
     getValue: (project) => project.ObjectID,
@@ -22,12 +22,14 @@ export const PROJECT_COLUMNS: ColumnDef<Project>[] = [
   {
     name: "created_at",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (project, now) => project.CreatedAt || now,
   },
   {
     name: "updated_at",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (project, now) => project.UpdatedAt || now,
   },

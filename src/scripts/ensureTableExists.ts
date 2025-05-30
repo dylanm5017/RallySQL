@@ -61,6 +61,6 @@ export async function ensureTableExists<T>(
   if (result.recordset.length === 0) {
     const createSql = generateCreateTableSQL(schema, table, columns);
     await pool.request().query(createSql);
-    console.log(`✅ Created [${schema}].[${table}]`);
+    console.log(`Created [${schema}].[${table}]`);
   }
 }

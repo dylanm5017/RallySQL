@@ -1,5 +1,6 @@
 export function safeString(val: any, maxLen?: number): string | null {
   if (val == null) return null;
+  if (typeof val === "object") return null; // avoid [object Object]
   let s = typeof val === "string" ? val : String(val);
   // strip any embedded nulls (Tedious hates those)
   s = s.replace(/\0/g, "");

@@ -1,16 +1,16 @@
-import { fetchProjects } from "../apis/projects";
-import { PROJECT_COLUMNS } from "../schema/PROJECT_COLUMNS";
-import { dbPool } from "../clients/dbClient";
+import { fetchProjects } from "../../apis/projects";
+import { PROJECT_COLUMNS } from "../../schema/PROJECT_COLUMNS";
+import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "./scriptRunner";
-import { ensureTableExists } from "./ensureTableExists";
+import { runPipeline } from "../scriptRunner";
+import { ensureTableExists } from "../ensureTableExists";
 
 // Retrieve the Projects from Rally
 export async function getProjectsFromRally(): Promise<any[]> {
   try {
     return await fetchProjects();
   } catch (error) {
-    console.error("🚨 Error fetching Projects from Rally:", error);
+    console.error("Error fetching Projects from Rally:", error);
     return [];
   }
 }
@@ -40,9 +40,10 @@ export async function bulkInsertProjects(projects: any[]): Promise<void> {
 }
 
 // Kick off the pipeline with our shared helper:
-
-runPipeline<any>({
-  fetchFn: getProjectsFromRally,
-  insertFn: bulkInsertProjects,
-  itemName: "Projects",
-});
+export async function getAndInsertProjects(): Promise<void> {
+  await runPipeline<any>({
+    fetchFn: getProjectsFromRally,
+    insertFn: bulkInsertProjects,
+    itemName: "Projects",
+  });
+}
