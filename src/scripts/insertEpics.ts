@@ -3,6 +3,7 @@ import { EPIC_COLUMNS } from "../schema/EPIC_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "./scriptRunner";
+import { ensureTableExists } from "./ensureTableExists";
 
 // Retrieve the Epics from Rally
 export async function getEpicsFromRally(): Promise<Epic[]> {
@@ -16,6 +17,10 @@ export async function getEpicsFromRally(): Promise<Epic[]> {
 
 export async function bulkInsertEpics(epics: Epic[]): Promise<void> {
   const pool = await dbPool;
+
+  // Ensure the Epics table exists
+  await ensureTableExists(pool, "rally", "Epics", EPIC_COLUMNS);
+
   const tvp = new sql.Table("rally.Epics");
 
   for (const col of EPIC_COLUMNS) {

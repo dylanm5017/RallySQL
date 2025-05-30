@@ -3,6 +3,7 @@ import { STROY_COLUMNS } from "../schema/STORY_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "./scriptRunner";
+import { ensureTableExists } from "./ensureTableExists";
 
 // Retrieve the Stories from Rally
 export async function getStoriesFromRally(): Promise<any[]> {
@@ -16,6 +17,9 @@ export async function getStoriesFromRally(): Promise<any[]> {
 
 export async function bulkInsertStories(stories: any[]): Promise<void> {
   const pool = await dbPool;
+
+  await ensureTableExists(pool, "rally", "Stories", STROY_COLUMNS);
+
   const tvp = new sql.Table("rally.Stories");
 
   for (const col of STROY_COLUMNS) {

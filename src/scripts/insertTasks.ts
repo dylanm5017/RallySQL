@@ -3,6 +3,7 @@ import { TASK_COLUMNS } from "../schema/TASK_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "./scriptRunner";
+import { ensureTableExists } from "./ensureTableExists";
 
 // Retrieve the Tasks from Rally
 export async function getTasksFromRally(): Promise<Task[]> {
@@ -16,6 +17,10 @@ export async function getTasksFromRally(): Promise<Task[]> {
 
 export async function bulkInsertTasks(tasks: Task[]): Promise<void> {
   const pool = await dbPool;
+
+  // Ensure the Tasks table exists
+  await ensureTableExists(pool, "rally", "Tasks", TASK_COLUMNS);
+
   const tvp = new sql.Table("rally.Tasks");
 
   for (const col of TASK_COLUMNS) {

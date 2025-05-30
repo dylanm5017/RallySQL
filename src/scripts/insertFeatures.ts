@@ -3,6 +3,7 @@ import { FEATURE_COLUMNS } from "../schema/FEATURE_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "./scriptRunner";
+import { ensureTableExists } from "./ensureTableExists";
 
 // Retrieve the Features from Rally
 export async function getFeaturesFromRally(): Promise<Feature[]> {
@@ -16,6 +17,10 @@ export async function getFeaturesFromRally(): Promise<Feature[]> {
 
 export async function bulkInsertFeatures(features: Feature[]): Promise<void> {
   const pool = await dbPool;
+
+  // Ensure the Features table exists
+  await ensureTableExists(pool, "rally", "Features", FEATURE_COLUMNS);
+
   const tvp = new sql.Table("rally.Features");
 
   for (const col of FEATURE_COLUMNS) {

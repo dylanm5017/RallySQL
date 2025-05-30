@@ -7,6 +7,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: false },
     rallyField: "ObjectID",
     getValue: (feature) => feature.ObjectID,
@@ -14,6 +15,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "name",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "Name",
     getValue: (feature) => safeString(feature.Name, 255)!,
@@ -21,6 +23,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "description",
     type: sql.NVarChar(sql.MAX),
+    sqlType: "NVARCHAR(MAX)",
     options: { nullable: true },
     rallyField: "Description",
     getValue: (feature) => safeString(feature.Description),
@@ -28,6 +31,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "FormattedID",
     getValue: (feature) => safeString(feature.FormattedID, 255)!,
@@ -35,6 +39,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "workspace",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "Workspace",
     getValue: (feature) => feature.Workspace ?? null,
@@ -42,6 +47,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "project",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "Project",
     getValue: (feature) => feature.Project ?? null,
@@ -49,6 +55,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "created_by",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "CreatedBy",
     getValue: (feature) => safeString(feature.CreatedBy, 255),
@@ -56,6 +63,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "owner",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "Owner",
     getValue: (feature) => safeString(feature.Owner, 255),
@@ -63,6 +71,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "planned_start_date",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "PlannedStartDate",
     getValue: (feature) => feature.PlannedStartDate ?? null,
@@ -70,6 +79,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "planned_end_date",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "PlannedEndDate",
     getValue: (feature) => feature.PlannedEndDate ?? null,
@@ -77,6 +87,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "quickbooks_customer_name_id",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "c_QuickbooksCustomerNameID",
     getValue: (feature) => safeString(feature.c_QuickbooksCustomerNameID, 255),
@@ -84,6 +95,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "quickbooks_services",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "c_QuickbooksServices",
     getValue: (feature) => safeString(feature.c_QuickbooksServices, 255),
@@ -98,6 +110,7 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
   {
     name: "state",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "State",
     getValue: (feature) => safeString(feature.State, 255),

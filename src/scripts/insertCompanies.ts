@@ -3,6 +3,7 @@ import { COMPANY_COLUMNS } from "../schema/COMPANY_COLUMNS";
 import { dbPool } from "../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "./scriptRunner";
+import { ensureTableExists } from "./ensureTableExists";
 
 // Retrieve the Companies from Rally
 export async function getCompaniesFromRally(): Promise<Company[]> {
@@ -16,6 +17,10 @@ export async function getCompaniesFromRally(): Promise<Company[]> {
 
 export async function bulkInsertCompanies(companies: Company[]): Promise<void> {
   const pool = await dbPool;
+
+  // Ensure the Companies table exists
+  await ensureTableExists(pool, "rally", "Companies", COMPANY_COLUMNS);
+
   const tvp = new sql.Table("rally.Companies");
 
   for (const col of COMPANY_COLUMNS) {

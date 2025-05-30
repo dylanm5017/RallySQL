@@ -19,6 +19,7 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: false },
     rallyField: "ObjectID",
     getValue: (story) => story.ObjectID,
@@ -26,6 +27,7 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
   {
     name: "name",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "Name",
     getValue: (story) => story.Name || "",
@@ -33,6 +35,7 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
   {
     name: "_type",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "_type",
     getValue: (story) => story._type || "",
@@ -40,6 +43,7 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "FormattedID",
     getValue: (story) => story.FormattedID || "",
@@ -47,12 +51,14 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
   {
     name: "created_at",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (story, now) => story.CreatedAt || now,
   },
   {
     name: "updated_at",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (story, now) => story.UpdatedAt || now,
   },

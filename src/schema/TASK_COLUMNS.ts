@@ -7,6 +7,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: false },
     rallyField: "ObjectID",
     getValue: (task) => task.ObjectID,
@@ -14,6 +15,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "name",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "Name",
     getValue: (task) => task.Name || "",
@@ -21,6 +23,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "FormattedID",
     getValue: (task) => task.FormattedID || "",
@@ -28,6 +31,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "TimeSpent",
     type: sql.Decimal(18, 2),
+    sqlType: "DECIMAL(18, 2)",
     options: { nullable: true },
     rallyField: "TimeSpent",
     getValue: (task) => task.TimeSpent ?? null,
@@ -35,6 +39,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "Estimate",
     type: sql.Decimal(18, 2),
+    sqlType: "DECIMAL(18, 2)",
     options: { nullable: true },
     rallyField: "Estimate",
     getValue: (task) => task.Estimate ?? null,
@@ -42,6 +47,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "ToDo",
     type: sql.Decimal(18, 2),
+    sqlType: "DECIMAL(18, 2)",
     options: { nullable: true },
     rallyField: "ToDo",
     getValue: (task) => task.ToDo ?? null,
@@ -49,6 +55,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "WorkProduct",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "WorkProduct",
     getValue: (task) => task.WorkProduct ?? null,
@@ -56,6 +63,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "CreatedBy",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "CreatedBy",
     getValue: (task) => task.CreatedBy ?? null,
@@ -63,6 +71,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "Project",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "Project",
     getValue: (task) => task.Project ?? null,
@@ -70,6 +79,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "State",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "State",
     getValue: (task) => task.State ?? null,
@@ -77,6 +87,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "Iteration",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "Iteration",
     getValue: (task) => task.Iteration ?? null,
@@ -84,6 +95,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "c_Billable",
     type: sql.Bit,
+    sqlType: "BIT",
     options: { nullable: true },
     rallyField: "c_Billable",
     getValue: (task) => task.c_Billable ?? null,
@@ -91,6 +103,7 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   {
     name: "c_Meeting",
     type: sql.Bit,
+    sqlType: "BIT",
     options: { nullable: true },
     rallyField: "c_Meeting",
     getValue: (task) => task.c_Meeting ?? null,

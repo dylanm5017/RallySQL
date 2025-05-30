@@ -7,6 +7,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "rally_object_id",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: false },
     rallyField: "ObjectID",
     getValue: (epic) => epic.ObjectID,
@@ -14,6 +15,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "name",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "Name",
     getValue: (epic) => safeString(epic.Name, 255)!,
@@ -21,6 +23,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "description",
     type: sql.NVarChar(sql.MAX),
+    sqlType: "NVARCHAR(MAX)",
     options: { nullable: true },
     rallyField: "Description",
     getValue: (epic) => safeString(epic.Description),
@@ -28,6 +31,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "rally_formatted_id",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "FormattedID",
     getValue: (epic) => safeString(epic.FormattedID, 255)!,
@@ -35,6 +39,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "workspace",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "Workspace",
     getValue: (epic) => epic.Workspace ?? null,
@@ -42,6 +47,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "project",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "Project",
     getValue: (epic) => epic.Project ?? null,
@@ -49,6 +55,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "created_by",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "CreatedBy",
     getValue: (epic) => safeString(epic.CreatedBy, 255),
@@ -56,6 +63,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "owner",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "Owner",
     getValue: (epic) => safeString(epic.Owner, 255),
@@ -77,6 +85,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_ClientPreSubContractRate",
     type: sql.Decimal(19, 4),
+    sqlType: "DECIMAL(19, 4)",
     options: { nullable: true },
     rallyField: "c_ClientPreSubContractRate",
     getValue: (epic) => epic.c_ClientPreSubContractRate ?? null,
@@ -84,6 +93,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_FixedBidRate",
     type: sql.Decimal(19, 4),
+    sqlType: "DECIMAL(19, 4)",
     options: { nullable: true },
     rallyField: "c_FixedBidRate",
     getValue: (epic) => epic.c_FixedBidRate ?? null,
@@ -91,6 +101,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_HourlyRate",
     type: sql.Decimal(19, 4),
+    sqlType: "DECIMAL(19, 4)",
     options: { nullable: true },
     rallyField: "c_HourlyRate",
     getValue: (epic) => epic.c_HourlyRate ?? null,
@@ -98,6 +109,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_MSA",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "c_MSA",
     getValue: (epic) => safeString(epic.c_MSA, 255),
@@ -105,6 +117,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_NDA",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "c_NDA",
     getValue: (epic) => safeString(epic.c_NDA, 255),
@@ -112,6 +125,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_QuickbooksCustomerNameID",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "c_QuickbooksCustomerNameID",
     getValue: (epic) => safeString(epic.c_QuickbooksCustomerNameID, 255),
@@ -119,6 +133,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_QuickbooksServices",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: true },
     rallyField: "c_QuickbooksServices",
     getValue: (epic) => safeString(epic.c_QuickbooksServices, 255),
@@ -126,6 +141,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_SOWExpiration",
     type: sql.DateTime2,
+    sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "c_SOWExpiration",
     getValue: (epic) => epic.c_SOWExpiration ?? null,
@@ -133,6 +149,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "c_TargetBillHours",
     type: sql.Decimal(19, 4),
+    sqlType: "DECIMAL(19, 4)",
     options: { nullable: true },
     rallyField: "c_TargetBillHours",
     getValue: (epic) => epic.c_TargetBillHours ?? null,
@@ -140,6 +157,7 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
   {
     name: "parent",
     type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "Parent",
     getValue: (epic) => epic.Parent ?? null,

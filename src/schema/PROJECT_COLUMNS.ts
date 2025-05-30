@@ -6,6 +6,7 @@ export const PROJECT_COLUMNS: ColumnDef<Project>[] = [
   {
     name: "rally_object_id",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "ObjectID",
     getValue: (project) => project.ObjectID,
@@ -13,6 +14,7 @@ export const PROJECT_COLUMNS: ColumnDef<Project>[] = [
   {
     name: "name",
     type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
     options: { nullable: false },
     rallyField: "Name",
     getValue: (project) => project.Name || "",
