@@ -10,14 +10,14 @@ import { getAndInsertFeatures } from "./inserts/insertFeatures";
 async function main() {
   try {
     await Promise.all([
-      // getAndInsertWorkspaces(),
-      // getAndInsertProjects(),
-      // getAndInsertCompanies(),
-      // getAndInsertInitiatives(),
-      // getAndInsertFeatures(),
-      // getAndInsertEpics(),
+      getAndInsertWorkspaces(),
+      getAndInsertProjects(),
+      getAndInsertCompanies(),
+      getAndInsertInitiatives(),
+      getAndInsertFeatures(),
+      getAndInsertEpics(),
       getAndInsertStories(),
-      // getAndInsertTasks(),
+      getAndInsertTasks(),
     ]);
     console.log("All pipelines finished successfully.");
     process.exit(0);
