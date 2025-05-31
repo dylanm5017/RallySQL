@@ -62,4 +62,20 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
     options: { nullable: false },
     getValue: (story, now) => story.UpdatedAt || now,
   },
+  {
+    name: "UnifiedParent", //todo issue getting parent ID from story, look at actual object to see how to fix
+    type: sql.BigInt,
+    sqlType: "BIGINT",
+    options: { nullable: true },
+    rallyField: "UnifiedParent.ObjectID" as any, // Not an explicit key in Story, but needed to get Parent ID
+    getValue: (story) => story.UnifiedParent || null,
+  },
+  {
+    name: "project",
+    type: sql.BigInt,
+    sqlType: "BIGINT",
+    options: { nullable: true },
+    rallyField: "Project",
+    getValue: (story) => story.Project || null,
+  },
 ];

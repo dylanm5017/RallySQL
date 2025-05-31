@@ -54,8 +54,8 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   },
   {
     name: "WorkProduct",
-    type: sql.NVarChar(255),
-    sqlType: "NVARCHAR(255)",
+    type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "WorkProduct",
     getValue: (task) => task.WorkProduct ?? null,
@@ -70,8 +70,8 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
   },
   {
     name: "Project",
-    type: sql.NVarChar(255),
-    sqlType: "NVARCHAR(255)",
+    type: sql.BigInt,
+    sqlType: "BIGINT",
     options: { nullable: true },
     rallyField: "Project",
     getValue: (task) => task.Project ?? null,

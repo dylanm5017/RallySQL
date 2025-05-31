@@ -5,7 +5,7 @@ import { FEATURE_COLUMNS } from "../schema/FEATURE_COLUMNS";
 // Define types or interfaces for better type safety
 export interface Feature {
   Name: string;
-  ObjectID: string;
+  ObjectID: number;
   CreationDate?: Date;
   Workspace?: number;
   Project?: number;
@@ -19,6 +19,7 @@ export interface Feature {
   c_QuickbooksServices?: string;
   c_SOWExpiration?: Date;
   State?: string;
+  Parent?: number;
 }
 
 function hasRallyField(
@@ -57,6 +58,7 @@ export const fetchAllFeatures = async (): Promise<Feature[]> => {
       if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
       if (item.Owner) item.Owner = item.Owner._refObjectName;
       if (item.State) item.State = item.State._refObjectName;
+      if (item.Parent) item.Parent = item.Parent.ObjectID;
     });
 
     // Map into Feature type
@@ -82,6 +84,7 @@ export const fetchAllFeatures = async (): Promise<Feature[]> => {
         ? new Date(item.c_SOWExpiration)
         : undefined,
       State: item.State,
+      Parent: item.Parent,
     }));
 
     allFeatures = allFeatures.concat(pageFeatures);

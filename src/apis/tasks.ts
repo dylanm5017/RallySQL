@@ -11,9 +11,9 @@ export interface Task {
   TimeSpent: number;
   Estimate: number;
   ToDo: number;
-  WorkProduct: string;
+  WorkProduct: number;
   CreatedBy: string;
-  Project?: string;
+  Project?: number;
   State?: string;
   Iteration?: string;
   c_Billable: boolean;
@@ -56,9 +56,9 @@ export const fetchAllTasks = async (): Promise<Task[]> => {
 
     // fix up nested refs
     Results.forEach((item: any) => {
-      if (item.WorkProduct) item.WorkProduct = item.WorkProduct.FormattedID;
+      if (item.WorkProduct) item.WorkProduct = item.WorkProduct.ObjectID;
       if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
-      if (item.Project) item.Project = item.Project._refObjectName;
+      if (item.Project) item.Project = item.Project.ObjectID;
       if (item.Iteration) item.Iteration = item.Iteration._refObjectName;
     });
 

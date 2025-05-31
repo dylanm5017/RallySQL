@@ -127,4 +127,12 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
     options: { nullable: false },
     getValue: (_, now) => now,
   },
+  {
+    name: "parent",
+    type: sql.BigInt,
+    sqlType: "BIGINT",
+    options: { nullable: true },
+    rallyField: "Parent",
+    getValue: (feature) => feature.Parent ?? null,
+  },
 ];

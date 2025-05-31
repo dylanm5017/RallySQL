@@ -5,7 +5,7 @@ import { PROJECT_COLUMNS } from "../schema/PROJECT_COLUMNS";
 // Define types or interfaces for better type safety
 export interface Project {
   Name: string;
-  ObjectID: string;
+  ObjectID: number;
   CreatedAt?: Date;
   UpdatedAt?: Date;
 }

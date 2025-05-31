@@ -10,6 +10,8 @@ export interface Story {
   FormattedID: string;
   CreatedAt?: Date;
   UpdatedAt?: Date;
+  UnifiedParent?: number;
+  Project?: number;
 }
 
 function hasRallyField(
@@ -29,22 +31,32 @@ export const fetchAllStories = async (): Promise<Story[]> => {
   let totalResultCount = Infinity;
 
   while (allStories.length < totalResultCount) {
-    const response = await rallyClient.query({
+    const { Results, TotalResultCount } = await rallyClient.query({
       type: "hierarchicalrequirement",
       fetch: fetchFields,
+      pagesize: pageSize,
+      limit: Infinity,
       start,
-      limit: pageSize,
+      workspaceScopeDown: true,
     });
 
-    const { Results, TotalResultCount } = response;
-    totalResultCount = TotalResultCount; // set once on first page
+    totalResultCount = TotalResultCount;
+    if (Results.length === 0) break;
+
+    // fix up nested refs // convert Parent to just ObjectID of parent story
+    Results.forEach((item: any) => {
+      if (item.UnifiedParent) item.UnifiedParent = item.UnifiedParent.ObjectID;
+      if (item.Project) item.Project = item.Project.ObjectID;
+    });
 
     // map each raw item into our Story type
-    const pageStories = Results.map((item: any) => ({
+    const pageStories: Story[] = Results.map((item: any) => ({
       Name: item._refObjectName,
       ObjectID: item.ObjectID,
       _type: item._type,
       FormattedID: item.FormattedID,
+      UnifiedParent: item.UnifiedParent || null,
+      Project: item.Project || null,
     }));
 
     allStories = allStories.concat(pageStories);

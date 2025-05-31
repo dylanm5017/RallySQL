@@ -5,16 +5,18 @@ import { getAndInsertCompanies } from "./inserts/insertCompanies";
 import { getAndInsertProjects } from "./inserts/insertProjects";
 import { getAndInsertTasks } from "./inserts/insertTasks";
 import { getAndInsertInitiatives } from "./inserts/insertInitiative";
+import { getAndInsertFeatures } from "./inserts/insertFeatures";
 
 async function main() {
   try {
     await Promise.all([
-      getAndInsertInitiatives(),
       // getAndInsertWorkspaces(),
-      // getAndInsertStories(),
-      // getAndInsertCompanies(),
-      // getAndInsertEpics(),
       // getAndInsertProjects(),
+      // getAndInsertCompanies(),
+      // getAndInsertInitiatives(),
+      // getAndInsertFeatures(),
+      // getAndInsertEpics(),
+      getAndInsertStories(),
       // getAndInsertTasks(),
     ]);
     console.log("All pipelines finished successfully.");
