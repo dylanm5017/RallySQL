@@ -18,6 +18,9 @@ import { getAndSyncCompanies } from "./syncs/syncCompanies";
 import { getAndSyncProjects } from "./syncs/syncProjects";
 import { getAndSyncWorkspaces } from "./syncs/syncWorkspaces";
 import logger from "./logger";
+import { log } from "console";
+import setup from "./setup";
+import { startSync } from "./sync";
 
 export const SYNC_ARTIFACTS = {
   Company: "Companies",
@@ -34,44 +37,16 @@ export const SYNC_ARTIFACTS_ARRAY = Object.values(SYNC_ARTIFACTS);
 
 async function main() {
   try {
-    logger.info("===== Starting INSERT pipelines =====");
-
-    // 1) Run all "getAndInsert" jobs in parallel
-    await Promise.all([
-      getAndInsertWorkspaces(),
-      getAndInsertProjects(),
-      getAndInsertCompanies(),
-      getAndInsertInitiatives(),
-      getAndInsertFeatures(),
-      getAndInsertEpics(),
-      getAndInsertStories(),
-      getAndInsertTasks(),
-    ]);
-    logger.info("All INSERT pipelines completed");
-
-    // 2) Create or update the SyncMetaData table
-    logger.info(
-      "• Creating/updating SyncMetaTable for artifacts:",
-      SYNC_ARTIFACTS_ARRAY
-    );
-    await createSyncMetaTable(SYNC_ARTIFACTS_ARRAY);
-    logger.info("SyncMetaTable creation/update finished");
-
-    // 3) Run all "getAndSync" jobs in parallel
-    logger.info("===== Starting SYNC pipelines =====");
-    await Promise.all([
-      // getAndSyncTasks(),
-      // getAndSyncStories(),
-      // getAndSyncFeatures(),
-      // getAndSyncEpics(),
-      // getAndSyncInitiatives(),
-      // getAndSyncCompanies(),
-      // getAndSyncWorkspaces(),
-      // getAndSyncProjects(),
-    ]);
-    logger.info("All SYNC pipelines completed");
-
+    log("===== Starting Setup pipelines =====");
+    // Logic that setups the database and inserts initial data
+    // Alternatively, you can run this via npm run setup
+    await setup();
     logger.info("All pipelines finished successfully. Exiting with code 0.");
+
+    // Optionally, you can run the syncs after setup
+    // Logic that will sync all tables with Rally Data.
+    // Alternatively, you can run this via npm run sync
+    // startSync();
     process.exit(0);
   } catch (err) {
     if (err instanceof Error) {

@@ -2,7 +2,8 @@
   "name": "sqlnodeplayground",
   "version": "1.0.0",
   "scripts": {
-    "setup": "ts-node src/scripts/main.ts",
+    "setup": "ts-node src/scripts/setup.ts",
+    "sync": "ts-node src/scripts/sync.ts",
     "build": "tsc"
   },
   "keywords": [],
