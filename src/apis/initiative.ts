@@ -21,6 +21,7 @@ export interface Initiative {
   c_QuickbooksCustomerNameID?: string;
   c_QuickbooksServices?: string;
   LastUpdateDate?: Date;
+  _type?: string;
 }
 
 function hasRallyField(
@@ -120,6 +121,7 @@ function transformResultsToInitiatives(Results: any) {
     if (item.Project) item.Project = item.Project.ObjectID;
     if (item.State) item.State = item.State._refObjectName;
     if (item.Parent) item.Parent = item.Parent.ObjectID;
+    if (item._type) item._type = "Initiative";
     if (item.Tags && Array.isArray(item.Tags._tagsNameArray)) {
       // map the _tagsNameArray down to just the Name string
       item.Tags = item.Tags._tagsNameArray.map(
@@ -157,7 +159,7 @@ function transformResultsToInitiatives(Results: any) {
     c_QuickbooksCustomerNameID: item.c_QuickbooksCustomerNameID ?? null,
     c_QuickbooksServices: item.c_QuickbooksServices ?? null,
     LastUpdateDate: item.LastUpdateDate ? new Date(item.LastUpdateDate) : null,
+    _type: "Initiative",
   }));
   return pageInitiative;
 }
-

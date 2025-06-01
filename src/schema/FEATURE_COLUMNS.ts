@@ -141,6 +141,28 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
     sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "LastUpdateDate",
-    getValue: (comp) => comp.LastUpdateDate ?? null,
+    getValue: (feature) => feature.LastUpdateDate ?? null,
+  },
+  {
+    name: "_type",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: false },
+    rallyField: "_type",
+    getValue: (feature) => feature._type || "",
+  },
+  {
+    name: "tags",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Tags",
+    getValue: (feature) => {
+      if (!feature.Tags || feature.Tags.length === 0) {
+        return null;
+      }
+      // feature.Tags is ["Barter Agreement", "Foo", "…"]
+      return feature.Tags.join(",");
+    },
   },
 ];

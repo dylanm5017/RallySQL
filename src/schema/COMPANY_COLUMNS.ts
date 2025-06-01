@@ -21,6 +21,14 @@ export const COMPANY_COLUMNS: ColumnDef<Company>[] = [
     getValue: (comp) => safeString(comp.Name, 255)!,
   },
   {
+    name: "_type",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: false },
+    rallyField: "_type",
+    getValue: (comp) => comp._type || "",
+  },
+  {
     name: "description",
     type: sql.NVarChar(sql.MAX),
     sqlType: "NVARCHAR(MAX)",
@@ -184,5 +192,13 @@ export const COMPANY_COLUMNS: ColumnDef<Company>[] = [
     sqlType: "DATETIME2",
     options: { nullable: false },
     getValue: (_comp, now) => now,
+  },
+  {
+    name: "c_VoluntarySpend",
+    type: sql.Bit,
+    sqlType: "BIT",
+    options: { nullable: true },
+    rallyField: "c_VoluntarySpend",
+    getValue: (comp) => comp.c_VoluntarySpend ?? null,
   },
 ];

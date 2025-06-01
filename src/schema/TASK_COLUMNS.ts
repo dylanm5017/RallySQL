@@ -128,6 +128,36 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
     sqlType: "DateTime2(7)",
     options: { nullable: true },
     rallyField: "LastUpdateDate",
-    getValue: (comp) => comp.LastUpdateDate ?? null,
+    getValue: (task) => task.LastUpdateDate ?? null,
+  },
+  {
+    name: "_type",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: false },
+    rallyField: "_type",
+    getValue: (task) => task._type || "",
+  },
+  {
+    name: "Owner",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Owner",
+    getValue: (task) => task.Owner ?? null,
+  },
+  {
+    name: "tags",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Tags",
+    getValue: (task) => {
+      if (!task.Tags || task.Tags.length === 0) {
+        return null;
+      }
+      // task.Tags is ["Barter Agreement", "Foo", "…"]
+      return task.Tags.join(",");
+    },
   },
 ];

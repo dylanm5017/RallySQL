@@ -166,13 +166,13 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
     name: "created_at",
     type: sql.DateTime2,
     options: { nullable: false },
-    getValue: (_epic, now) => now,
+    getValue: (epic, now) => now,
   },
   {
     name: "updated_at",
     type: sql.DateTime2,
     options: { nullable: false },
-    getValue: (_epic, now) => now,
+    getValue: (epic, now) => now,
   },
   {
     name: "last_update_date",
@@ -180,6 +180,28 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
     sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "LastUpdateDate",
-    getValue: (comp) => comp.LastUpdateDate ?? null,
+    getValue: (epic) => epic.LastUpdateDate ?? null,
+  },
+  {
+    name: "_type",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: false },
+    rallyField: "_type",
+    getValue: (epic) => epic._type || "",
+  },
+  {
+    name: "tags",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Tags",
+    getValue: (epic) => {
+      if (!epic.Tags || epic.Tags.length === 0) {
+        return null;
+      }
+      // epic.Tags is ["Barter Agreement", "Foo", "…"]
+      return epic.Tags.join(",");
+    },
   },
 ];

@@ -28,6 +28,8 @@ export interface Epic {
   c_SOWExpiration?: Date;
   c_TargetBillHours?: number;
   Parent?: number;
+  _type?: string;
+  Tags?: string[];
 }
 
 function hasRallyField(
@@ -116,6 +118,15 @@ function transformResultsToEpics(Results: any) {
     if (item.Project) item.Project = item.Project.ObjectID;
     if (item.State) item.State = item.State._refObjectName;
     if (item.Parent) item.Parent = item.Parent.ObjectID;
+    if (item._type) item._type = "Epic";
+    if (item.Tags && Array.isArray(item.Tags._tagsNameArray)) {
+      // map the _tagsNameArray down to just the Name string
+      item.Tags = item.Tags._tagsNameArray.map(
+        (tag: { Name: any }) => tag.Name
+      );
+    } else {
+      item.Tags = [];
+    }
   });
 
   const pageEpics: Epic[] = Results.map((item: any) => ({
@@ -150,6 +161,8 @@ function transformResultsToEpics(Results: any) {
       : undefined,
     c_TargetBillHours: item.c_TargetBillHours,
     Parent: item.Parent,
+    _type: "Epic",
+    Tags: item.Tags ?? [],
   }));
   return pageEpics;
 }

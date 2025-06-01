@@ -26,6 +26,8 @@ export interface Company {
   c_SOWExpiration?: Date;
   c_SprintlyBillTarget?: number;
   c_TargetBillHours?: number;
+  c_VoluntarySpend?: boolean;
+  _type?: string; // Optional field for type
 }
 
 function hasRallyField(
@@ -74,6 +76,7 @@ function transformResultsToCompanies(Results: any) {
     if (item.Owner) item.Owner = item.Owner._refObjectName;
     if (item.Project) item.Project = item.Project.ObjectID;
     if (item.State) item.State = item.State._refObjectName;
+    if (item._type) item._type = "Feature";
   });
 
   // Map into Company type
@@ -108,7 +111,8 @@ function transformResultsToCompanies(Results: any) {
       : undefined,
     c_SprintlyBillTarget: item.c_SprintlyBillTarget,
     c_TargetBillHours: item.c_TargetBillHours,
+    c_VoluntarySpend: item.c_VoluntarySpend ?? false,
+    _type: "Company",
   }));
   return pageCompanies;
 }
-

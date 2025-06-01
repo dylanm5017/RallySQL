@@ -38,14 +38,14 @@ async function main() {
 
     // 1) Run all "getAndInsert" jobs in parallel
     await Promise.all([
-      // getAndInsertWorkspaces(),
-      // getAndInsertProjects(),
-      // getAndInsertCompanies(),
-      // getAndInsertInitiatives(),
-      // getAndInsertFeatures(),
-      // getAndInsertEpics(),
-      // getAndInsertStories(),
-      // getAndInsertTasks(),
+      getAndInsertWorkspaces(),
+      getAndInsertProjects(),
+      getAndInsertCompanies(),
+      getAndInsertInitiatives(),
+      getAndInsertFeatures(),
+      getAndInsertEpics(),
+      getAndInsertStories(),
+      getAndInsertTasks(),
     ]);
     logger.info("All INSERT pipelines completed");
 
@@ -60,14 +60,14 @@ async function main() {
     // 3) Run all "getAndSync" jobs in parallel
     logger.info("===== Starting SYNC pipelines =====");
     await Promise.all([
-      getAndSyncTasks(),
-      getAndSyncStories(),
-      getAndSyncFeatures(),
-      getAndSyncEpics(),
-      getAndSyncInitiatives(),
-      getAndSyncCompanies(),
-      getAndSyncWorkspaces(),
-      getAndSyncProjects(),
+      // getAndSyncTasks(),
+      // getAndSyncStories(),
+      // getAndSyncFeatures(),
+      // getAndSyncEpics(),
+      // getAndSyncInitiatives(),
+      // getAndSyncCompanies(),
+      // getAndSyncWorkspaces(),
+      // getAndSyncProjects(),
     ]);
     logger.info("All SYNC pipelines completed");
 

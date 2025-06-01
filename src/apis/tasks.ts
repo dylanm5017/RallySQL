@@ -23,6 +23,9 @@ export interface Task {
   CreatedAt?: Date;
   UpdatedAt?: Date;
   LastUpdateDate?: Date;
+  _type?: string;
+  Owner?: string;
+  Tags?: string[];
 }
 
 function hasRallyField(
@@ -119,6 +122,15 @@ function transformResultsToTasks(Results: any) {
     if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
     if (item.Project) item.Project = item.Project.ObjectID;
     if (item.Iteration) item.Iteration = item.Iteration._refObjectName;
+    if (item.Owner) item.Owner = item.Owner._refObjectName;
+    if (item.Tags && Array.isArray(item.Tags._tagsNameArray)) {
+      // map the _tagsNameArray down to just the Name string
+      item.Tags = item.Tags._tagsNameArray.map(
+        (tag: { Name: any }) => tag.Name
+      );
+    } else {
+      item.Tags = [];
+    }
   });
 
   // map into your Task type
@@ -139,6 +151,9 @@ function transformResultsToTasks(Results: any) {
     LastUpdateDate: item.LastUpdateDate
       ? new Date(item.LastUpdateDate)
       : undefined,
+    _type: "Task",
+    Owner: item.Owner,
+    Tags: item.Tags || [],
   }));
   return pageTasks;
 }

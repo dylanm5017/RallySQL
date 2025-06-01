@@ -22,6 +22,8 @@ export interface Feature {
   State?: string;
   Parent?: number;
   LastUpdateDate?: Date;
+  _type?: string;
+  Tags?: string[];
 }
 
 function hasRallyField(
@@ -111,6 +113,15 @@ function transformResultsToFeatures(Results: any) {
     if (item.Owner) item.Owner = item.Owner._refObjectName;
     if (item.State) item.State = item.State._refObjectName;
     if (item.Parent) item.Parent = item.Parent.ObjectID;
+    if (item._type) item._type = "Feature";
+    if (item.Tags && Array.isArray(item.Tags._tagsNameArray)) {
+      // map the _tagsNameArray down to just the Name string
+      item.Tags = item.Tags._tagsNameArray.map(
+        (tag: { Name: any }) => tag.Name
+      );
+    } else {
+      item.Tags = [];
+    }
   });
 
   // Map into Feature type
@@ -140,7 +151,8 @@ function transformResultsToFeatures(Results: any) {
     LastUpdateDate: item.LastUpdateDate
       ? new Date(item.LastUpdateDate)
       : undefined,
+    _type: "Feature",
+    Tags: item.Tags ?? [],
   }));
   return pageFeatures;
 }
-

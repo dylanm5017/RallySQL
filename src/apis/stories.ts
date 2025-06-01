@@ -14,6 +14,9 @@ export interface Story {
   UnifiedParent?: number;
   Project?: number;
   LastUpdateDate?: Date;
+  Tags?: string[];
+  Iteration?: string;
+  Owner?: string;
 }
 
 function hasRallyField(
@@ -107,19 +110,33 @@ function transformResultsToStories(Results: any) {
   Results.forEach((item: any) => {
     if (item.UnifiedParent) item.UnifiedParent = item.UnifiedParent.ObjectID;
     if (item.Project) item.Project = item.Project.ObjectID;
+    if (item._type) item._type = "User Story";
+    if (item.Owner) item.Owner = item.Owner._refObjectName;
+    if (item.Iteration) item.Iteration = item.Iteration._refObjectName;
+    if (item.Tags && Array.isArray(item.Tags._tagsNameArray)) {
+      // map the _tagsNameArray down to just the Name string
+      item.Tags = item.Tags._tagsNameArray.map(
+        (tag: { Name: any }) => tag.Name
+      );
+    } else {
+      item.Tags = [];
+    }
   });
 
   // map each raw item into our Story type
   const pageStories: Story[] = Results.map((item: any) => ({
     Name: item._refObjectName,
     ObjectID: item.ObjectID,
-    _type: item._type,
+    _type: "User Story",
     FormattedID: item.FormattedID,
     UnifiedParent: item.UnifiedParent || null,
+    Owner: item.Owner || null,
     Project: item.Project || null,
     LastUpdateDate: item.LastUpdateDate
       ? new Date(item.LastUpdateDate)
       : undefined,
+    Tags: item.Tags || [],
+    Iteration: item.Iteration || null,
   }));
   return pageStories;
 }

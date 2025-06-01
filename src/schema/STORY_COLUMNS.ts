@@ -84,6 +84,36 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
     sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "LastUpdateDate",
-    getValue: (comp) => comp.LastUpdateDate ?? null,
+    getValue: (story) => story.LastUpdateDate ?? null,
+  },
+  {
+    name: "tags",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Tags",
+    getValue: (story) => {
+      if (!story.Tags || story.Tags.length === 0) {
+        return null;
+      }
+      // epic.Tags is ["Barter Agreement", "Foo", "…"]
+      return story.Tags.join(",");
+    },
+  },
+  {
+    name: "Iteration",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Iteration",
+    getValue: (story) => story.Iteration ?? null,
+  },
+  {
+    name: "Owner",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "Owner",
+    getValue: (task) => task.Owner ?? null,
   },
 ];

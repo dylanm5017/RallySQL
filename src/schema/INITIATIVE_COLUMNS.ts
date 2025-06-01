@@ -149,6 +149,14 @@ export const INITIATIVE_COLUMNS: ColumnDef<Initiative>[] = [
     sqlType: "DATETIME2",
     options: { nullable: true },
     rallyField: "LastUpdateDate",
-    getValue: (comp) => comp.LastUpdateDate ?? null,
+    getValue: (initiative) => initiative.LastUpdateDate ?? null,
+  },
+  {
+    name: "_type",
+    type: sql.NVarChar(255),
+    sqlType: "NVARCHAR(255)",
+    options: { nullable: false },
+    rallyField: "_type",
+    getValue: (initiative) => initiative._type || "",
   },
 ];
