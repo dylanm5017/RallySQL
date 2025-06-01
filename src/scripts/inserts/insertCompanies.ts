@@ -2,7 +2,7 @@ import { fetchAllCompany, Company } from "../../apis/companies";
 import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Companies from Rally

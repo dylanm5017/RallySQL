@@ -2,7 +2,7 @@ import { fetchAllTasks, Task } from "../../apis/tasks";
 import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Tasks from Rally

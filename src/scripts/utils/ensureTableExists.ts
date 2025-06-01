@@ -1,5 +1,7 @@
+// src/utils/ensureTableExists.ts
+
 import sql from "mssql";
-import { ColumnDef } from "../schema/COLUMN_TYPE";
+import { ColumnDef } from "../../schema/COLUMN_TYPE";
 
 /**
  * Generate a CREATE TABLE statement for any ColumnDef<T>[].
@@ -11,7 +13,7 @@ export function generateCreateTableSQL<T>(
   table: string,
   columns: ColumnDef<T>[]
 ): string {
-  // clone input columns and ensure 'id' exists
+  // Clone input columns and ensure an 'id' column exists
   const cols = [...columns];
   if (!cols.some((c) => c.name.toLowerCase() === "id")) {
     cols.unshift({
@@ -41,6 +43,10 @@ ${columnDefs},
 
 /**
  * Ensure a table exists in the database; if not, create it.
+ *
+ * In addition to checking/creating [schema].[table], this function also
+ * checks/creates a staging table named [schema].[<table>_Staging], using the
+ * same ColumnDef<T>[] definitions.
  */
 export async function ensureTableExists<T>(
   pool: sql.ConnectionPool,
@@ -48,7 +54,8 @@ export async function ensureTableExists<T>(
   table: string,
   columns: ColumnDef<T>[]
 ): Promise<void> {
-  const result = await pool
+  // 1) Check/create the main table [schema].[table]
+  const mainCheck = await pool
     .request()
     .input("schema", sql.NVarChar, schema)
     .input("table", sql.NVarChar, table).query(`
@@ -58,9 +65,31 @@ export async function ensureTableExists<T>(
         AND TABLE_NAME   = @table;
     `);
 
-  if (result.recordset.length === 0) {
-    const createSql = generateCreateTableSQL(schema, table, columns);
-    await pool.request().query(createSql);
+  if (mainCheck.recordset.length === 0) {
+    const createMainSql = generateCreateTableSQL(schema, table, columns);
+    await pool.request().query(createMainSql);
     console.log(`Created [${schema}].[${table}]`);
+  }
+
+  // 2) Check/create the staging table [schema].[table_Staging]
+  const stagingTable = `${table}_Staging`;
+  const stagingCheck = await pool
+    .request()
+    .input("schema", sql.NVarChar, schema)
+    .input("staging", sql.NVarChar, stagingTable).query(`
+      SELECT 1
+      FROM INFORMATION_SCHEMA.TABLES
+      WHERE TABLE_SCHEMA = @schema
+        AND TABLE_NAME   = @staging;
+    `);
+
+  if (stagingCheck.recordset.length === 0) {
+    const createStagingSql = generateCreateTableSQL(
+      schema,
+      stagingTable,
+      columns
+    );
+    await pool.request().query(createStagingSql);
+    console.log(`Created [${schema}].[${stagingTable}]`);
   }
 }

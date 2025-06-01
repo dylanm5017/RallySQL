@@ -7,31 +7,35 @@ import { getAndInsertTasks } from "./inserts/insertTasks";
 import { getAndInsertInitiatives } from "./inserts/insertInitiative";
 import { getAndInsertFeatures } from "./inserts/insertFeatures";
 import { createSyncMetaTable } from "./create/createSyncMetaTable";
+import { getAndSyncTasks } from "./syncs/syncTasks";
 
-const SYNC_ARTIFACTS = [
-  "Companies",
-  "Initiatives",
-  "Features",
-  "Epics",
-  "Stories",
-  "Tasks",
-];
+export const SYNC_ARTIFACTS = {
+  Company: "Companies",
+  Initiative: "Initiatives",
+  Feature: "Features",
+  Epic: "Epics",
+  Story: "Stories",
+  Task: "Tasks",
+};
+
+export const SYNC_ARTIFACTS_ARRAY = Object.values(SYNC_ARTIFACTS);
 
 async function main() {
   try {
     await Promise.all([
-      getAndInsertWorkspaces(),
-      getAndInsertProjects(),
-      getAndInsertCompanies(),
-      getAndInsertInitiatives(),
-      getAndInsertFeatures(),
-      getAndInsertEpics(),
-      getAndInsertStories(),
-      getAndInsertTasks(),
+      // getAndInsertWorkspaces(),
+      // getAndInsertProjects(),
+      // getAndInsertCompanies(),
+      // getAndInsertInitiatives(),
+      // getAndInsertFeatures(),
+      // getAndInsertEpics(),
+      // getAndInsertStories(),
+      // getAndInsertTasks(),
+      getAndSyncTasks(),
     ]);
 
     // Run the SyncMetaData table creation last after all inserts
-    await createSyncMetaTable(SYNC_ARTIFACTS);
+    await createSyncMetaTable(SYNC_ARTIFACTS_ARRAY);
 
     console.log("All pipelines finished successfully.");
     process.exit(0);

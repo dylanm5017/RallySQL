@@ -2,7 +2,7 @@ import { fetchAllFeatures, Feature } from "../../apis/features";
 import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Features from Rally

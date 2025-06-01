@@ -2,7 +2,7 @@ import { Epic, fetchAllEpics } from "../../apis/epics";
 import { EPIC_COLUMNS } from "../../schema/EPIC_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Epics from Rally

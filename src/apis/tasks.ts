@@ -1,3 +1,4 @@
+import { exit } from "process";
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
 import { TASK_COLUMNS } from "../schema/TASK_COLUMNS";
@@ -56,32 +57,7 @@ export const fetchAllTasks = async (): Promise<Task[]> => {
     if (Results.length === 0) break;
 
     // fix up nested refs
-    Results.forEach((item: any) => {
-      if (item.WorkProduct) item.WorkProduct = item.WorkProduct.ObjectID;
-      if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
-      if (item.Project) item.Project = item.Project.ObjectID;
-      if (item.Iteration) item.Iteration = item.Iteration._refObjectName;
-    });
-
-    // map into your Task type
-    const pageTasks: Task[] = Results.map((item: any) => ({
-      Name: item._refObjectName,
-      ObjectID: item.ObjectID,
-      FormattedID: item.FormattedID,
-      TimeSpent: item.TimeSpent,
-      Estimate: item.Estimate,
-      ToDo: item.ToDo,
-      WorkProduct: item.WorkProduct,
-      CreatedBy: item.CreatedBy,
-      Project: item.Project,
-      State: item.State,
-      Iteration: item.Iteration,
-      c_Billable: item.c_Billable,
-      c_Meeting: item.c_Meeting,
-      LastUpdateDate: item.LastUpdateDate
-        ? new Date(item.LastUpdateDate)
-        : undefined,
-    }));
+    const pageTasks: Task[] = transformResultsToTasks(Results);
 
     allTasks = allTasks.concat(pageTasks);
     start += Results.length; // advance by however many you actually got back
@@ -89,3 +65,79 @@ export const fetchAllTasks = async (): Promise<Task[]> => {
 
   return allTasks;
 };
+
+// get Tasks since the last sync date
+export const fetchTasksSinceLastSync = async (
+  lastSyncDate: Date | null = null
+): Promise<Task[]> => {
+  // ex: const query = '(LastUpdateDate > "2025-05-21T00:00:00Z")';
+  const query = lastSyncDate
+    ? `(LastUpdateDate > "${lastSyncDate.toISOString()}")`
+    : undefined;
+
+  if (!query) {
+    console.warn("No last sync date provided, may need to setup tables.");
+    exit(1);
+  }
+
+  const pageSize = 200; // WSAPI v1.x max page-size
+  let start = 1; // Rally is 1-based
+  let taskToUpdate: Task[] = [];
+  let totalResultCount = Infinity;
+
+  while (taskToUpdate.length < totalResultCount) {
+    const { Results, TotalResultCount } = await rallyClient.query({
+      type: "task",
+      fetch: fetchFields,
+      pagesize: pageSize,
+      limit: Infinity,
+      start,
+      query,
+      workspaceScopeDown: true, // include child projects if needed
+    });
+
+    // on first iteration this tells us how many there really are
+    totalResultCount = TotalResultCount;
+
+    // if for some reason WSAPI returns zero, bail out
+    if (Results.length === 0) break;
+
+    // fix up nested refs
+    const pageTasks: Task[] = transformResultsToTasks(Results);
+
+    taskToUpdate = taskToUpdate.concat(pageTasks);
+    start += Results.length; // advance by however many you actually got back
+  }
+
+  return taskToUpdate;
+};
+
+function transformResultsToTasks(Results: any) {
+  Results.forEach((item: any) => {
+    if (item.WorkProduct) item.WorkProduct = item.WorkProduct.ObjectID;
+    if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
+    if (item.Project) item.Project = item.Project.ObjectID;
+    if (item.Iteration) item.Iteration = item.Iteration._refObjectName;
+  });
+
+  // map into your Task type
+  const pageTasks: Task[] = Results.map((item: any) => ({
+    Name: item._refObjectName,
+    ObjectID: item.ObjectID,
+    FormattedID: item.FormattedID,
+    TimeSpent: item.TimeSpent,
+    Estimate: item.Estimate,
+    ToDo: item.ToDo,
+    WorkProduct: item.WorkProduct,
+    CreatedBy: item.CreatedBy,
+    Project: item.Project,
+    State: item.State,
+    Iteration: item.Iteration,
+    c_Billable: item.c_Billable,
+    c_Meeting: item.c_Meeting,
+    LastUpdateDate: item.LastUpdateDate
+      ? new Date(item.LastUpdateDate)
+      : undefined,
+  }));
+  return pageTasks;
+}

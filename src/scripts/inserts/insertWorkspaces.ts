@@ -2,7 +2,7 @@ import { fetchWorkspaces, Workspace } from "../../apis/workspaces";
 import { WORKSPACE_COLUMNS } from "../../schema/WORKSPACE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Workspaces from Rally

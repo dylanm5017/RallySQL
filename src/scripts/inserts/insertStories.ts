@@ -2,7 +2,7 @@ import { fetchAllStories } from "../../apis/stories";
 import { STROY_COLUMNS } from "../../schema/STORY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Stories from Rally

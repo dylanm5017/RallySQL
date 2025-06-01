@@ -2,7 +2,7 @@ import { fetchProjects } from "../../apis/projects";
 import { PROJECT_COLUMNS } from "../../schema/PROJECT_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../utils/scriptRunner";
+import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Projects from Rally
