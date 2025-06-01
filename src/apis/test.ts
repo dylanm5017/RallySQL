@@ -1,14 +1,17 @@
 import rallyClient from "../clients/rallyClient";
 
 export const fetchTest = async (limit = Infinity) => {
-  // Filter
-  const fetchFields = ["Name", "ObjectID", "LastUpdateDate"];
+  // You can still fetch “Type” if you want to inspect the user‐friendly name,
+  // but filter on _ObjectType to keep WSAPI happy:
+  const fetchFields = ["ObjectID", "Type", "DeletionDate", "ItemOID"];
 
-  const query = '(LastUpdateDate > "2025-05-21T00:00:00Z")';
+  // NOTE: use _ObjectType here
+  const query =
+    '(DeletionDate > "2025-05-31T00:00:00Z") AND (_ObjectType = "Task")';
 
   console.log("Fetching...");
   const result = await rallyClient.query({
-    type: "Task",
+    type: "recyclebinentry",
     fetch: fetchFields,
     limit,
     query,
@@ -20,30 +23,21 @@ export const fetchTest = async (limit = Infinity) => {
   }
 
   console.log("Fetched results:", result.Results.length);
-
-  // log raw results
-  //console.log("Raw results:", JSON.stringify(result.Results, null, 2));
-
-  // Extract LastUpdateDate from the first result
-  const LastUpdateDate = result.Results.map((item: any) => {
-    return {
-      Name: item.Name,
-      ObjectID: item.ObjectID,
-      LastUpdateDate: item.LastUpdateDate
-        ? new Date(item.LastUpdateDate)
-        : undefined,
-    };
+  result.Results.forEach((item: any) => {
+    // item.Type._refObjectName should be “Task”
+    item.Type = item.Type?._refObjectName || "Unknown";
+    console.log(
+      `ObjectID: ${item.ObjectID}, Type: ${item.Type}, ItemOID: ${item.ItemOID}`
+    );
   });
-
-  console.log("results", LastUpdateDate);
 };
 
 async function main() {
   try {
     await fetchTest();
-    console.log("Fetched  successfully.");
+    console.log("Fetched successfully.");
   } catch (error) {
-    console.error("Error fetching :", error);
+    console.error("Error fetching:", error);
   }
 }
 
