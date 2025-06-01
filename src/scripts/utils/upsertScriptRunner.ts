@@ -1,5 +1,6 @@
 // UpsertScriptRunner.ts
 
+import logger from "../logger";
 import { updateLastSyncDate } from "../update/updateLastSyncDate";
 
 export type UpsertPipelineConfig<T> = {
@@ -18,42 +19,69 @@ export async function runUpsertPipeline<T>({
   deleteFn,
   itemName,
 }: UpsertPipelineConfig<T>): Promise<void> {
-  console.log(`Fetching ${itemName} from Rally…`);
+  logger.info(`Starting upsert pipeline for ${itemName}…`);
 
   // every 30s, log that we're still here
-  const heartbeat = setInterval(
-    () => console.log(`[${itemName}] still running…`),
-    30_000
-  );
+  const heartbeat = setInterval(() => {
+    logger.debug(`[${itemName}] still running…`);
+  }, 30_000);
 
   try {
-    const items = await fetchFn();
+    logger.info(`[${itemName}] Fetching items from Rally…`);
+    let items: T[];
+    try {
+      items = await fetchFn();
+      logger.info(`[${itemName}] Retrieved ${items.length} items.`);
+    } catch (fetchErr) {
+      logger.error(`[${itemName}] Fetch failed:`, {
+        error: fetchErr instanceof Error ? fetchErr.stack : fetchErr,
+      });
+      process.exit(1);
+      return; // unreachable, but satisfies type
+    }
+
     if (items.length === 0) {
-      console.log(`No ${itemName} found; nothing to upsert.`);
+      logger.info(`[${itemName}] No items found; nothing to upsert.`);
     } else {
-      console.log(`${items.length} ${itemName} retrieved. Starting upsert…`);
+      logger.info(`[${itemName}] Starting upsert of ${items.length} items…`);
       try {
         await upsertFn(items);
-        console.log(`Successfully upserted ${items.length} ${itemName}.`);
-      } catch (err) {
-        console.error("Upsert failed:", err);
+        logger.info(
+          `[${itemName}] Successfully upserted ${items.length} items.`
+        );
+      } catch (upsertErr) {
+        logger.error(`[${itemName}] Upsert failed:`, {
+          error: upsertErr instanceof Error ? upsertErr.stack : upsertErr,
+        });
         process.exit(1);
+        return;
       }
     }
+
     if (deleteFn) {
-      console.log(`Deleting old ${itemName} entries…`);
+      logger.info(`[${itemName}] Deleting old entries…`);
       try {
         await deleteFn();
-
-        console.log(`Successfully deleted old ${itemName} entries.`);
-      } catch (err) {
-        console.error("Deletion failed:", err);
+        logger.info(`[${itemName}] Successfully deleted old entries.`);
+      } catch (deleteErr) {
+        logger.error(`[${itemName}] Deletion failed:`, {
+          error: deleteErr instanceof Error ? deleteErr.stack : deleteErr,
+        });
         process.exit(1);
+        return;
       }
-      // Update the last sync time in the database for this item type
     }
   } finally {
-    await updateLastSyncDate(itemName, new Date());
+    try {
+      logger.info(`[${itemName}] Updating last sync date…`);
+      await updateLastSyncDate(itemName, new Date());
+      logger.info(`[${itemName}] Last sync date updated.`);
+    } catch (updateErr) {
+      logger.error(`[${itemName}] Failed to update last sync date:`, {
+        error: updateErr instanceof Error ? updateErr.stack : updateErr,
+      });
+    }
     clearInterval(heartbeat);
+    logger.debug(`[${itemName}] Heartbeat cleared. Pipeline ending.`);
   }
 }

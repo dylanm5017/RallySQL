@@ -2,6 +2,7 @@ import { exit } from "process";
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
 import { TASK_COLUMNS } from "../schema/TASK_COLUMNS";
+import logger from "../scripts/logger";
 
 // Define types for just the fields you need
 
@@ -76,7 +77,7 @@ export const fetchTasksSinceLastSync = async (
     : undefined;
 
   if (!query) {
-    console.warn("No last sync date provided, may need to setup tables.");
+    logger.info("No last sync date provided, returning empty task list.");
     return [];
   }
 

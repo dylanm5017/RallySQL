@@ -1,6 +1,7 @@
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
 import { INITIATIVE_COLUMNS } from "../schema/INITIATIVE_COLUMNS";
+import logger from "../scripts/logger";
 
 // Define types or interfaces for better type safety
 export interface Initiative {
@@ -53,7 +54,7 @@ export const fetchAllInitiatives = async (): Promise<Initiative[]> => {
 
     // Need to figure out how to handle Tags
     // Log them for debugging
-    console.log(`Fetched ${Results.length} initiatives from Rally`);
+    logger.debug(`Fetched ${Results.length} initiatives from Rally`);
 
     const pageInitiative: Initiative[] = transformResultsToInitiatives(Results);
 
@@ -68,7 +69,9 @@ export const fetchInitiativesSinceLastSync = async (
   lastSyncDate: Date
 ): Promise<Initiative[]> => {
   if (!lastSyncDate) {
-    console.log("Must specify a last sync date to filter initiatives.");
+    logger.info(
+      "No lastSyncDate provided, returning empty array for initiatives."
+    );
     return [];
   }
 
@@ -97,7 +100,9 @@ export const fetchInitiativesSinceLastSync = async (
 
     // Need to figure out how to handle Tags
     // Log them for debugging
-    console.log(`Fetched ${Results.length} initiatives from Rally`);
+    logger.debug(
+      `Fetched ${Results.length} initiatives since last sync from Rally`
+    );
 
     const pageInitiative: Initiative[] = transformResultsToInitiatives(Results);
 

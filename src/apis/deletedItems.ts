@@ -1,4 +1,5 @@
 import rallyClient from "../clients/rallyClient";
+import logger from "../scripts/logger";
 
 export interface DeletedItem {
   ObjectID: number;
@@ -12,7 +13,7 @@ export const fetchDeletedItems = async (
   type: string
 ): Promise<DeletedItem[]> => {
   if (!type) {
-    console.log("Must specify a type to filter deleted items.");
+    logger.info("No type specified, skipping deleted items fetch.");
     return [];
   }
 
@@ -27,7 +28,9 @@ export const fetchDeletedItems = async (
   });
 
   if (!result?.Results?.length) {
-    console.log("No deleted items found.");
+    logger.info(
+      `No deleted items found after ${lastSyncDate.toISOString()} for type "${type}".`
+    );
     return [];
   }
 

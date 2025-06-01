@@ -1,3 +1,5 @@
+// src/main.js
+
 import { getAndInsertWorkspaces } from "./inserts/insertWorkspaces";
 import { getAndInsertStories } from "./inserts/insertStories";
 import { getAndInsertEpics } from "./inserts/insertEpics";
@@ -10,12 +12,12 @@ import { createSyncMetaTable } from "./create/createSyncMetaTable";
 import { getAndSyncTasks } from "./syncs/syncTasks";
 import { getAndSyncStories } from "./syncs/syncStories";
 import { getAndSyncFeatures } from "./syncs/syncFeatures";
-import { get } from "http";
 import { getAndSyncEpics } from "./syncs/syncEpics";
 import { getAndSyncInitiatives } from "./syncs/syncInitiatives";
 import { getAndSyncCompanies } from "./syncs/syncCompanies";
 import { getAndSyncProjects } from "./syncs/syncProjects";
 import { getAndSyncWorkspaces } from "./syncs/syncWorkspaces";
+import logger from "./logger";
 
 export const SYNC_ARTIFACTS = {
   Company: "Companies",
@@ -32,6 +34,9 @@ export const SYNC_ARTIFACTS_ARRAY = Object.values(SYNC_ARTIFACTS);
 
 async function main() {
   try {
+    logger.info("===== Starting INSERT pipelines =====");
+
+    // 1) Run all "getAndInsert" jobs in parallel
     await Promise.all([
       // getAndInsertWorkspaces(),
       // getAndInsertProjects(),
@@ -42,11 +47,18 @@ async function main() {
       // getAndInsertStories(),
       // getAndInsertTasks(),
     ]);
+    logger.info("All INSERT pipelines completed");
 
-    // Run the SyncMetaData table creation last after all inserts
+    // 2) Create or update the SyncMetaData table
+    logger.info(
+      "• Creating/updating SyncMetaTable for artifacts:",
+      SYNC_ARTIFACTS_ARRAY
+    );
     await createSyncMetaTable(SYNC_ARTIFACTS_ARRAY);
+    logger.info("SyncMetaTable creation/update finished");
 
-    // Run the syncs after all inserts
+    // 3) Run all "getAndSync" jobs in parallel
+    logger.info("===== Starting SYNC pipelines =====");
     await Promise.all([
       getAndSyncTasks(),
       getAndSyncStories(),
@@ -57,11 +69,18 @@ async function main() {
       getAndSyncWorkspaces(),
       getAndSyncProjects(),
     ]);
+    logger.info("All SYNC pipelines completed");
 
-    console.log("All pipelines finished successfully.");
+    logger.info("All pipelines finished successfully. Exiting with code 0.");
     process.exit(0);
   } catch (err) {
-    console.error("Pipeline error:", err);
+    if (err instanceof Error) {
+      logger.error("Pipeline error encountered:", {
+        error: err.stack || err.message,
+      });
+    } else {
+      logger.error("Pipeline error encountered:", { error: err });
+    }
     process.exit(1);
   }
 }

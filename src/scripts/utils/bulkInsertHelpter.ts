@@ -1,3 +1,4 @@
+import logger from "../logger";
 import sql from "mssql";
 
 export type ColumnMeta<T> = {
@@ -12,6 +13,7 @@ export type ColumnMeta<T> = {
  */
 async function fetchTableSchema(pool: sql.ConnectionPool, table: string) {
   const [schema, name] = table.split(".");
+  logger.debug(`Fetching schema for table [${schema}].[${name}]`);
   const result = await pool
     .request()
     .input("schema", sql.NVarChar, schema)
@@ -118,11 +120,18 @@ export async function genericBulkInsert<T>(
   items: T[],
   colsMeta: ColumnMeta<T>[]
 ): Promise<void> {
+  logger.info(
+    `Preparing bulk insert into [${table}]. Item count: ${items.length}`
+  );
   // 1) Build the TVP
   const tvp = new sql.Table(table);
   for (const col of colsMeta) {
     tvp.columns.add(col.name, col.type, col.options);
   }
+  logger.debug(
+    `[${table}] TVP columns: ${colsMeta.map((c) => c.name).join(", ")}`
+  );
+
   const now = new Date();
   for (const item of items) {
     const row = colsMeta.map((c) => c.getValue(item, now));
@@ -133,48 +142,59 @@ export async function genericBulkInsert<T>(
   let tableSchema;
   try {
     tableSchema = await fetchTableSchema(pool, table);
+    logger.debug(`[${table}] Fetched table schema from DB.`);
   } catch (err) {
-    console.warn(`Could not read schema of [${table}]:`, err);
+    logger.error(`Could not read schema of [${table}]:`, {
+      error: err instanceof Error ? err.stack : err,
+    });
   }
 
   // 3) Attempt bulk insert
   try {
     await pool.request().bulk(tvp);
-    console.log(`Bulk‐loaded ${items.length} records into [${table}]`);
+    logger.info(`Bulk‐loaded ${items.length} records into [${table}]`);
   } catch (bulkErr) {
-    console.error(`Bulk insert into [${table}] failed:`, bulkErr);
+    logger.error(`Bulk insert into [${table}] failed:`, {
+      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+    });
 
     // 4) Log your TVP schema
-    console.group("TVP definition:");
+    logger.info(`[${table}] TVP definition:`);
     for (const c of tvp.columns) {
-      console.log(
-        ` - ${c.name} : ${c.type.toString()} ` +
-          `(nullable=${!!c.nullable}${
-            "length" in c ? `, length=${c.length}` : ""
-          })`
+      logger.info(
+        ` - ${c.name} : ${c.type.toString()} (nullable=${!!c.nullable}${
+          "length" in c ? `, length=${(c as any).length}` : ""
+        })`
       );
     }
-    console.groupEnd();
 
     // 5) Log the real table schema & diffs
     if (tableSchema) {
-      console.group("Real table schema:");
-      console.table(tableSchema);
-      console.groupEnd();
+      logger.info(`[${table}] Real table schema:`);
+      tableSchema.forEach((col) =>
+        logger.info(
+          ` - ${col.column_name} | ${col.data_type}${
+            col.character_maximum_length
+              ? `(${col.character_maximum_length})`
+              : ""
+          } | nullable=${col.is_nullable}`
+        )
+      );
 
       const diffs = diffSchemas(colsMeta, tableSchema);
       if (diffs.length) {
-        console.error("Schema mismatches:");
-        diffs.forEach((d) => console.error(d));
+        logger.error(`[${table}] Schema mismatches:`);
+        diffs.forEach((d) => logger.error(d));
       } else {
-        console.log("No schema mismatches detected.");
+        logger.info(`[${table}] No schema mismatches detected.`);
       }
     }
 
     // 6) Show a few sample rows so you can eyeball data issues
-    console.group("🔍 Sample rows:");
-    tvp.rows.slice(0, 5).forEach((r, i) => console.log(`Row ${i}:`, r));
-    console.groupEnd();
+    logger.info(`[${table}] 🔍 Sample TVP rows:`);
+    tvp.rows
+      .slice(0, 5)
+      .forEach((r, i) => logger.info(`Row ${i}: ${JSON.stringify(r)}`));
 
     throw bulkErr;
   }

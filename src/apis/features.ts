@@ -1,6 +1,7 @@
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
 import { FEATURE_COLUMNS } from "../schema/FEATURE_COLUMNS";
+import logger from "../scripts/logger";
 
 // Define types or interfaces for better type safety
 export interface Feature {
@@ -66,7 +67,7 @@ export const fetchFeaturesSinceLastSync = async (
   lastSyncDate: Date
 ): Promise<Feature[]> => {
   if (!lastSyncDate) {
-    console.log("Must specify a last sync date to filter features.");
+    logger.info("No lastSyncDate provided, returning empty feature list.");
     return [];
   }
   const query = lastSyncDate

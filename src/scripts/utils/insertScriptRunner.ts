@@ -1,3 +1,7 @@
+// PipelineRunner.ts
+
+import logger from "../logger";
+
 export type PipelineConfig<T> = {
   fetchFn: () => Promise<T[]>;
   insertFn: (items: T[]) => Promise<void>;
@@ -12,27 +16,45 @@ export async function runPipeline<T>({
   insertFn,
   itemName,
 }: PipelineConfig<T>): Promise<void> {
-  console.log(`Fetching ${itemName} from Rally…`);
+  logger.info(`Starting pipeline for ${itemName}`);
 
   // every 30s, log that we're still here
-  const heartbeat = setInterval(
-    () => console.log(`[${itemName}] still running…`),
-    30_000
-  );
+  const heartbeat = setInterval(() => {
+    logger.debug(`[${itemName}] still running…`);
+  }, 30_000);
+
   try {
-    const items = await fetchFn();
-    if (items.length === 0) {
-      console.log(`No ${itemName} found; nothing to insert.`);
+    logger.info(`[${itemName}] Fetching items from Rally…`);
+    let items: T[];
+    try {
+      items = await fetchFn();
+      logger.info(`[${itemName}] Retrieved ${items.length} items.`);
+    } catch (fetchErr) {
+      logger.error(`[${itemName}] Fetch failed:`, {
+        error: fetchErr instanceof Error ? fetchErr.stack : fetchErr,
+      });
+      process.exit(1);
+      return;
     }
-    console.log(`${items.length} ${itemName} retrieved. Starting bulk insert…`);
+
+    if (items.length === 0) {
+      logger.info(`[${itemName}] No items found; nothing to insert.`);
+      return;
+    }
+
+    logger.info(`[${itemName}] Starting bulk insert of ${items.length} items…`);
     try {
       await insertFn(items);
-      console.log(`Successfully inserted ${items.length} ${itemName}.`);
-    } catch (err) {
-      console.error("Bulk‐load failed:", err);
+      logger.info(`[${itemName}] Successfully inserted ${items.length} items.`);
+    } catch (insertErr) {
+      logger.error(`[${itemName}] Bulk-insert failed:`, {
+        error: insertErr instanceof Error ? insertErr.stack : insertErr,
+      });
       process.exit(1);
+      return;
     }
   } finally {
     clearInterval(heartbeat);
+    logger.debug(`[${itemName}] Heartbeat cleared. Pipeline ending.`);
   }
 }

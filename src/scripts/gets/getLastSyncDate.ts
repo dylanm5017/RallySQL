@@ -1,12 +1,17 @@
+// src/scripts/utils/getLastSyncDate.ts
+
+import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
 import { SYNC_ARTIFACTS_ARRAY } from "../main";
 
 export const getLastSyncDate = async (type: string): Promise<Date | null> => {
   const pool = await dbPool;
+  logger.debug(`getLastSyncDate called with type="${type}"`);
+
   try {
-    // Check if the type passed in is in the SYNC_ARTIFACTS array
-    if (SYNC_ARTIFACTS_ARRAY.indexOf(type) === -1) {
-      console.warn(
+    // Validate entity type
+    if (!SYNC_ARTIFACTS_ARRAY.includes(type)) {
+      logger.warn(
         `Invalid EntityType: ${type}. Must be one of ${SYNC_ARTIFACTS_ARRAY.join(
           ", "
         )}`
@@ -14,6 +19,7 @@ export const getLastSyncDate = async (type: string): Promise<Date | null> => {
       return null;
     }
 
+    logger.info(`Querying last sync date for EntityType="${type}"`);
     const result = await pool
       .request()
       .input("EntityType", type)
@@ -24,15 +30,22 @@ export const getLastSyncDate = async (type: string): Promise<Date | null> => {
       );
 
     if (result.recordset.length > 0) {
-      // Note: the column comes back as `last_sync_date`
       const rawDate = result.recordset[0].last_sync_date;
-      return rawDate ? new Date(rawDate) : null;
+      const parsed = rawDate ? new Date(rawDate) : null;
+      logger.info(
+        `Retrieved last sync date for "${type}": ${
+          parsed ? parsed.toISOString() : "NULL"
+        }`
+      );
+      return parsed;
     } else {
-      console.warn(`No sync date found for EntityType: ${type}`);
+      logger.warn(`No sync date found for EntityType="${type}"`);
       return null;
     }
   } catch (error) {
-    console.error("Error fetching last sync date:", error);
+    logger.error("Error fetching last sync date:", {
+      error: error instanceof Error ? error.stack : error,
+    });
     return null;
   }
 };

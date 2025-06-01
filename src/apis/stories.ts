@@ -1,6 +1,7 @@
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
 import { STROY_COLUMNS } from "../schema/STORY_COLUMNS";
+import logger from "../scripts/logger";
 
 // Define types for just the fields you need
 export interface Story {
@@ -66,7 +67,7 @@ export const fetchStoriesSinceLastSync = async (
     : undefined;
 
   if (!query) {
-    console.warn("No last sync date provided, may need to setup tables.");
+    logger.info("No last sync date provided, skipping story fetch.");
     return [];
   }
 

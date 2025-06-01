@@ -1,6 +1,7 @@
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
 import { EPIC_COLUMNS } from "../schema/EPIC_COLUMNS";
+import logger from "../scripts/logger";
 
 // Define types or interfaces for better type safety
 export interface Epic {
@@ -71,7 +72,7 @@ export const fetchEpicsSinceLastSync = async (
   lastSyncDate: Date
 ): Promise<Epic[]> => {
   if (!lastSyncDate) {
-    console.log("Must specify a last sync date to filter epics.");
+    logger.info("No last sync date provided, skipping epic fetch.");
     return [];
   }
 

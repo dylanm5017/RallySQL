@@ -1,5 +1,6 @@
 // src/utils/ensureTableExists.ts
 
+import logger from "../logger";
 import sql from "mssql";
 import { ColumnDef } from "../../schema/COLUMN_TYPE";
 
@@ -23,6 +24,9 @@ export function generateCreateTableSQL<T>(
       options: { nullable: false },
       getValue: () => null,
     } as ColumnDef<T>);
+    logger.debug(
+      `generateCreateTableSQL: Added 'id' column to ${schema}.${table}`
+    );
   }
 
   const columnDefs = cols
@@ -33,12 +37,17 @@ export function generateCreateTableSQL<T>(
     })
     .join(",\n");
 
-  return `
+  const createSql = `
 CREATE TABLE [${schema}].[${table}] (
 ${columnDefs},
   CONSTRAINT [PK_${table}] PRIMARY KEY CLUSTERED ([id])
 );
 `.trim();
+
+  logger.debug(
+    `generateCreateTableSQL: Generated CREATE TABLE SQL for ${schema}.${table}`
+  );
+  return createSql;
 }
 
 /**
@@ -54,47 +63,81 @@ export async function ensureTableExists<T>(
   table: string,
   columns: ColumnDef<T>[]
 ): Promise<void> {
-  // 1) Check/create the main table [schema].[table]
-  const mainCheck = await pool
-    .request()
-    .input("schema", sql.NVarChar, schema)
-    .input("table", sql.NVarChar, table).query(`
-      SELECT 1
-      FROM INFORMATION_SCHEMA.TABLES
-      WHERE TABLE_SCHEMA = @schema
-        AND TABLE_NAME   = @table;
-    `);
+  logger.info(`Ensuring table [${schema}].[${table}] exists`);
 
-  if (mainCheck.recordset.length === 0) {
-    const createMainSql = generateCreateTableSQL(schema, table, columns);
-    await pool.request().query(createMainSql);
-    console.log(`Created [${schema}].[${table}]`);
+  // 1) Check/create the main table [schema].[table]
+  try {
+    logger.debug(`Querying INFORMATION_SCHEMA for [${schema}].[${table}]`);
+    const mainCheck = await pool
+      .request()
+      .input("schema", sql.NVarChar, schema)
+      .input("table", sql.NVarChar, table).query(`
+        SELECT 1
+        FROM INFORMATION_SCHEMA.TABLES
+        WHERE TABLE_SCHEMA = @schema
+          AND TABLE_NAME   = @table;
+      `);
+
+    if (mainCheck.recordset.length === 0) {
+      logger.info(`[${schema}].[${table}] not found. Creating table.`);
+      const createMainSql = generateCreateTableSQL(schema, table, columns);
+      await pool.request().query(createMainSql);
+      logger.info(`Created [${schema}].[${table}]`);
+    } else {
+      logger.debug(`[${schema}].[${table}] already exists. Skipping creation.`);
+    }
+  } catch (err) {
+    logger.error(`Error checking/creating main table [${schema}].[${table}]:`, {
+      error: err instanceof Error ? err.stack : err,
+    });
+    throw err;
   }
 
   // 2) Check/create the staging table [schema].[table_Staging]
   // Don't do this for the SyncMetaData table, as it has no staging
   if (table === "SyncMetaData") {
+    logger.debug(
+      `Skipping staging table for [${schema}].[${table}] (SyncMetaData)`
+    );
     return;
   }
 
   const stagingTable = `${table}_Staging`;
-  const stagingCheck = await pool
-    .request()
-    .input("schema", sql.NVarChar, schema)
-    .input("staging", sql.NVarChar, stagingTable).query(`
-      SELECT 1
-      FROM INFORMATION_SCHEMA.TABLES
-      WHERE TABLE_SCHEMA = @schema
-        AND TABLE_NAME   = @staging;
-    `);
+  try {
+    logger.info(`Ensuring staging table [${schema}].[${stagingTable}] exists`);
+    const stagingCheck = await pool
+      .request()
+      .input("schema", sql.NVarChar, schema)
+      .input("staging", sql.NVarChar, stagingTable).query(`
+        SELECT 1
+        FROM INFORMATION_SCHEMA.TABLES
+        WHERE TABLE_SCHEMA = @schema
+          AND TABLE_NAME   = @staging;
+      `);
 
-  if (stagingCheck.recordset.length === 0) {
-    const createStagingSql = generateCreateTableSQL(
-      schema,
-      stagingTable,
-      columns
+    if (stagingCheck.recordset.length === 0) {
+      logger.info(
+        `[${schema}].[${stagingTable}] not found. Creating staging table.`
+      );
+      const createStagingSql = generateCreateTableSQL(
+        schema,
+        stagingTable,
+        columns
+      );
+      await pool.request().query(createStagingSql);
+      logger.info(`Created [${schema}].[${stagingTable}]`);
+    } else {
+      logger.debug(
+        `[${schema}].[${stagingTable}] already exists. Skipping creation.`
+      );
+    }
+  } catch (err) {
+    logger.error(
+      `Error checking/creating staging table [${schema}].[${stagingTable}]:`,
+      {
+        error: err instanceof Error ? err.stack : err,
+      }
     );
-    await pool.request().query(createStagingSql);
-    console.log(`Created [${schema}].[${stagingTable}]`);
+    throw err;
   }
 }

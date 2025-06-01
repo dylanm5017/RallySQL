@@ -1,3 +1,6 @@
+// src/scripts/inserts/getAndInsertInitiatives.ts
+
+import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
 import { runPipeline } from "../utils/insertScriptRunner";
@@ -7,44 +10,78 @@ import { INITIATIVE_COLUMNS } from "../../schema/INITIATIVE_COLUMNS";
 
 // Retrieve the Initiatives from Rally
 export async function getInitiativesFromRally(): Promise<Initiative[]> {
+  logger.info("Fetching Initiatives from Rally…");
   try {
-    return await fetchAllInitiatives();
+    const initiatives = await fetchAllInitiatives();
+    logger.info(`Fetched ${initiatives.length} Initiatives from Rally.`);
+    return initiatives;
   } catch (error) {
-    console.error("Error fetching Initiatives from Rally:", error);
+    logger.error("Error fetching Initiatives from Rally:", {
+      error: error instanceof Error ? error.stack : error,
+    });
     return [];
   }
 }
 
 export async function bulkInsertInitiatives(
-  Initiatives: Initiative[]
+  initiatives: Initiative[]
 ): Promise<void> {
+  logger.info(
+    `Starting bulk insert of ${initiatives.length} Initiatives into [rally].[Initiatives]`
+  );
+
   const pool = await dbPool;
 
   // Ensure the Initiatives table exists
-  await ensureTableExists(pool, "rally", "Initiatives", INITIATIVE_COLUMNS);
+  try {
+    logger.debug("Ensuring [rally].[Initiatives] and staging table exist");
+    await ensureTableExists(pool, "rally", "Initiatives", INITIATIVE_COLUMNS);
+    logger.info("[rally].[Initiatives] is ready");
+  } catch (err) {
+    logger.error("Error ensuring table exists for Initiatives:", {
+      error: err instanceof Error ? err.stack : err,
+    });
+    throw err;
+  }
 
+  // Build the TVP
   const tvp = new sql.Table("rally.Initiatives");
-
   for (const col of INITIATIVE_COLUMNS) {
     tvp.columns.add(col.name, col.type, col.options);
   }
+  logger.debug(
+    `[rally.Initiatives] TVP columns: ${INITIATIVE_COLUMNS.map(
+      (c) => c.name
+    ).join(", ")}`
+  );
 
+  // Populate TVP rows
   const now = new Date();
-  for (const Initiative of Initiatives) {
+  for (const initiative of initiatives) {
     const values = INITIATIVE_COLUMNS.map((col) =>
-      col.getValue(Initiative, now)
+      col.getValue(initiative, now)
     );
     tvp.rows.add(...values);
   }
-
-  await pool.request().bulk(tvp);
-  console.log(
-    `Bulk‐loaded ${Initiatives.length} Initiatives into [rally].[Initiatives]`
+  logger.debug(
+    `[rally.Initiatives] Populated TVP with ${tvp.rows.length} rows.`
   );
+
+  // Execute bulk insert
+  try {
+    await pool.request().bulk(tvp);
+    logger.info(
+      `Bulk‐loaded ${initiatives.length} Initiatives into [rally].[Initiatives]`
+    );
+  } catch (bulkErr) {
+    logger.error("Bulk insert into [rally].[Initiatives] failed:", {
+      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+    });
+    throw bulkErr;
+  }
 }
 
 export async function getAndInsertInitiatives(): Promise<void> {
-  // Kick off the pipeline with our shared helper:
   await runPipeline<Initiative>({
     fetchFn: getInitiativesFromRally,
     insertFn: bulkInsertInitiatives,
