@@ -20,6 +20,7 @@ export interface Task {
   c_Meeting: boolean;
   CreatedAt?: Date;
   UpdatedAt?: Date;
+  LastUpdateDate?: Date;
 }
 
 function hasRallyField(
@@ -77,6 +78,9 @@ export const fetchAllTasks = async (): Promise<Task[]> => {
       Iteration: item.Iteration,
       c_Billable: item.c_Billable,
       c_Meeting: item.c_Meeting,
+      LastUpdateDate: item.LastUpdateDate
+        ? new Date(item.LastUpdateDate)
+        : undefined,
     }));
 
     allTasks = allTasks.concat(pageTasks);

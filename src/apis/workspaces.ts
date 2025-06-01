@@ -6,6 +6,7 @@ import { WORKSPACE_COLUMNS } from "../schema/WORKSPACE_COLUMNS";
 export interface Workspace {
   Name: string;
   ObjectID: number;
+  LastUpdateDate?: Date;
 }
 
 function hasRallyField(

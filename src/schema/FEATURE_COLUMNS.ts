@@ -135,4 +135,12 @@ export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [
     rallyField: "Parent",
     getValue: (feature) => feature.Parent ?? null,
   },
+  {
+    name: "last_update_date",
+    type: sql.DateTime2,
+    sqlType: "DATETIME2",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (comp) => comp.LastUpdateDate ?? null,
+  },
 ];

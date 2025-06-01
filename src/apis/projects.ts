@@ -8,6 +8,7 @@ export interface Project {
   ObjectID: number;
   CreatedAt?: Date;
   UpdatedAt?: Date;
+  LastUpdateDate?: Date;
 }
 
 function hasRallyField(

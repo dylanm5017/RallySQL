@@ -33,4 +33,12 @@ export const PROJECT_COLUMNS: ColumnDef<Project>[] = [
     options: { nullable: false },
     getValue: (project, now) => project.UpdatedAt || now,
   },
+  {
+    name: "last_update_date",
+    type: sql.DateTime2,
+    sqlType: "DATETIME2",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (comp) => comp.LastUpdateDate ?? null,
+  },
 ];

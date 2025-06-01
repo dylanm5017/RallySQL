@@ -143,4 +143,12 @@ export const INITIATIVE_COLUMNS: ColumnDef<Initiative>[] = [
       return initiative.Tags.join(",");
     },
   },
+  {
+    name: "last_update_date",
+    type: sql.DateTime2,
+    sqlType: "DATETIME2",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (comp) => comp.LastUpdateDate ?? null,
+  },
 ];

@@ -120,4 +120,12 @@ export const TASK_COLUMNS: ColumnDef<Task>[] = [
     options: { nullable: false },
     getValue: (task, now) => task.UpdatedAt || now,
   },
+  {
+    name: "last_update_date",
+    type: sql.DateTime2,
+    sqlType: "DATETIME2",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (comp) => comp.LastUpdateDate ?? null,
+  },
 ];

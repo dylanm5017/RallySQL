@@ -12,6 +12,7 @@ export interface Story {
   UpdatedAt?: Date;
   UnifiedParent?: number;
   Project?: number;
+  LastUpdateDate?: Date;
 }
 
 function hasRallyField(
@@ -57,6 +58,9 @@ export const fetchAllStories = async (): Promise<Story[]> => {
       FormattedID: item.FormattedID,
       UnifiedParent: item.UnifiedParent || null,
       Project: item.Project || null,
+      LastUpdateDate: item.LastUpdateDate
+        ? new Date(item.LastUpdateDate)
+        : undefined,
     }));
 
     allStories = allStories.concat(pageStories);

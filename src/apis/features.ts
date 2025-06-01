@@ -20,6 +20,7 @@ export interface Feature {
   c_SOWExpiration?: Date;
   State?: string;
   Parent?: number;
+  LastUpdateDate?: Date;
 }
 
 function hasRallyField(
@@ -85,6 +86,9 @@ export const fetchAllFeatures = async (): Promise<Feature[]> => {
         : undefined,
       State: item.State,
       Parent: item.Parent,
+      LastUpdateDate: item.LastUpdateDate
+        ? new Date(item.LastUpdateDate)
+        : undefined,
     }));
 
     allFeatures = allFeatures.concat(pageFeatures);

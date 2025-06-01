@@ -35,7 +35,7 @@ export const fetchTest = async (limit = Infinity) => {
     };
   });
 
-  //console.log("results", LastUpdateDate);
+  console.log("results", LastUpdateDate);
 };
 
 async function main() {

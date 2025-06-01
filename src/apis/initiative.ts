@@ -19,6 +19,7 @@ export interface Initiative {
   Tags?: string[];
   c_QuickbooksCustomerNameID?: string;
   c_QuickbooksServices?: string;
+  LastUpdateDate?: Date;
 }
 
 function hasRallyField(
@@ -97,6 +98,9 @@ export const fetchAllInitiatives = async (): Promise<Initiative[]> => {
       Tags: item.Tags ?? [],
       c_QuickbooksCustomerNameID: item.c_QuickbooksCustomerNameID ?? null,
       c_QuickbooksServices: item.c_QuickbooksServices ?? null,
+      LastUpdateDate: item.LastUpdateDate
+        ? new Date(item.LastUpdateDate)
+        : null,
     }));
 
     allInitiatives = allInitiatives.concat(pageInitiative);

@@ -174,4 +174,12 @@ export const EPIC_COLUMNS: ColumnDef<Epic>[] = [
     options: { nullable: false },
     getValue: (_epic, now) => now,
   },
+  {
+    name: "last_update_date",
+    type: sql.DateTime2,
+    sqlType: "DATETIME2",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (comp) => comp.LastUpdateDate ?? null,
+  },
 ];

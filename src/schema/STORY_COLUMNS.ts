@@ -78,4 +78,12 @@ export const STROY_COLUMNS: ColumnDef<Story>[] = [
     rallyField: "Project",
     getValue: (story) => story.Project || null,
   },
+  {
+    name: "last_update_date",
+    type: sql.DateTime2,
+    sqlType: "DATETIME2",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (comp) => comp.LastUpdateDate ?? null,
+  },
 ];
