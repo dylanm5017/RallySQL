@@ -10,6 +10,12 @@ import { createSyncMetaTable } from "./create/createSyncMetaTable";
 import { getAndSyncTasks } from "./syncs/syncTasks";
 import { getAndSyncStories } from "./syncs/syncStories";
 import { getAndSyncFeatures } from "./syncs/syncFeatures";
+import { get } from "http";
+import { getAndSyncEpics } from "./syncs/syncEpics";
+import { getAndSyncInitiatives } from "./syncs/syncInitiatives";
+import { getAndSyncCompanies } from "./syncs/syncCompanies";
+import { getAndSyncProjects } from "./syncs/syncProjects";
+import { getAndSyncWorkspaces } from "./syncs/syncWorkspaces";
 
 export const SYNC_ARTIFACTS = {
   Company: "Companies",
@@ -18,6 +24,8 @@ export const SYNC_ARTIFACTS = {
   Epic: "Epics",
   Story: "Stories",
   Task: "Tasks",
+  Project: "Projects",
+  Workspace: "Workspaces",
 };
 
 export const SYNC_ARTIFACTS_ARRAY = Object.values(SYNC_ARTIFACTS);
@@ -43,7 +51,11 @@ async function main() {
       getAndSyncTasks(),
       getAndSyncStories(),
       getAndSyncFeatures(),
-      // Add other sync functions here as needed
+      getAndSyncEpics(),
+      getAndSyncInitiatives(),
+      getAndSyncCompanies(),
+      getAndSyncWorkspaces(),
+      getAndSyncProjects(),
     ]);
 
     console.log("All pipelines finished successfully.");

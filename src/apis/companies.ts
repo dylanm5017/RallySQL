@@ -58,47 +58,7 @@ export const fetchAllCompany = async (): Promise<Company[]> => {
     if (Results.length === 0) break;
 
     // Flatten nested refs
-    Results.forEach((item: any) => {
-      if (item.Workspace) item.Workspace = item.Workspace.ObjectID;
-      if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
-      if (item.Owner) item.Owner = item.Owner._refObjectName;
-      if (item.Project) item.Project = item.Project.ObjectID;
-      if (item.State) item.State = item.State._refObjectName;
-    });
-
-    // Map into Company type
-    const pageCompanies: Company[] = Results.map((item: any) => ({
-      Name: item.Name,
-      ObjectID: item.ObjectID,
-      CreationDate: item.CreationDate ? new Date(item.CreationDate) : undefined,
-      Workspace: item.Workspace,
-      CreatedBy: item.CreatedBy,
-      Description: item.Description,
-      FormattedID: item.FormattedID,
-      LastUpdateDate: item.LastUpdateDate
-        ? new Date(item.LastUpdateDate)
-        : undefined,
-      Owner: item.Owner,
-      Project: item.Project,
-      State: item.State,
-      PlannedStartDate: item.PlannedStartDate
-        ? new Date(item.PlannedStartDate)
-        : undefined,
-      PlannedEndDate: item.PlannedEndDate
-        ? new Date(item.PlannedEndDate)
-        : undefined,
-      c_ClientPreSubContractRate: item.c_ClientPreSubContractRate,
-      c_FixedBidRate: item.c_FixedBidRate,
-      c_HourlyRate: item.c_HourlyRate,
-      c_MSA: item.c_MSA,
-      c_QuickbooksCustomerNameID: item.c_QuickbooksCustomerNameID,
-      c_QuickbooksServices: item.c_QuickbooksServices,
-      c_SOWExpiration: item.c_SOWExpiration
-        ? new Date(item.c_SOWExpiration)
-        : undefined,
-      c_SprintlyBillTarget: item.c_SprintlyBillTarget,
-      c_TargetBillHours: item.c_TargetBillHours,
-    }));
+    const pageCompanies: Company[] = transformResultsToCompanies(Results);
 
     allCompanies = allCompanies.concat(pageCompanies);
     start += Results.length;
@@ -106,3 +66,49 @@ export const fetchAllCompany = async (): Promise<Company[]> => {
 
   return allCompanies;
 };
+
+function transformResultsToCompanies(Results: any) {
+  Results.forEach((item: any) => {
+    if (item.Workspace) item.Workspace = item.Workspace.ObjectID;
+    if (item.CreatedBy) item.CreatedBy = item.CreatedBy._refObjectName;
+    if (item.Owner) item.Owner = item.Owner._refObjectName;
+    if (item.Project) item.Project = item.Project.ObjectID;
+    if (item.State) item.State = item.State._refObjectName;
+  });
+
+  // Map into Company type
+  const pageCompanies: Company[] = Results.map((item: any) => ({
+    Name: item.Name,
+    ObjectID: item.ObjectID,
+    CreationDate: item.CreationDate ? new Date(item.CreationDate) : undefined,
+    Workspace: item.Workspace,
+    CreatedBy: item.CreatedBy,
+    Description: item.Description,
+    FormattedID: item.FormattedID,
+    LastUpdateDate: item.LastUpdateDate
+      ? new Date(item.LastUpdateDate)
+      : undefined,
+    Owner: item.Owner,
+    Project: item.Project,
+    State: item.State,
+    PlannedStartDate: item.PlannedStartDate
+      ? new Date(item.PlannedStartDate)
+      : undefined,
+    PlannedEndDate: item.PlannedEndDate
+      ? new Date(item.PlannedEndDate)
+      : undefined,
+    c_ClientPreSubContractRate: item.c_ClientPreSubContractRate,
+    c_FixedBidRate: item.c_FixedBidRate,
+    c_HourlyRate: item.c_HourlyRate,
+    c_MSA: item.c_MSA,
+    c_QuickbooksCustomerNameID: item.c_QuickbooksCustomerNameID,
+    c_QuickbooksServices: item.c_QuickbooksServices,
+    c_SOWExpiration: item.c_SOWExpiration
+      ? new Date(item.c_SOWExpiration)
+      : undefined,
+    c_SprintlyBillTarget: item.c_SprintlyBillTarget,
+    c_TargetBillHours: item.c_TargetBillHours,
+  }));
+  return pageCompanies;
+}
+
