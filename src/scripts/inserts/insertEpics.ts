@@ -2,8 +2,8 @@ import { Epic, fetchAllEpics } from "../../apis/epics";
 import { EPIC_COLUMNS } from "../../schema/EPIC_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Epics from Rally
 export async function getEpicsFromRally(): Promise<Epic[]> {

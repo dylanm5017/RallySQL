@@ -2,8 +2,8 @@ import { fetchProjects } from "../../apis/projects";
 import { PROJECT_COLUMNS } from "../../schema/PROJECT_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Projects from Rally
 export async function getProjectsFromRally(): Promise<any[]> {

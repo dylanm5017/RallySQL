@@ -1,7 +1,7 @@
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 import { Initiative, fetchAllInitiatives } from "../../apis/initiative";
 import { INITIATIVE_COLUMNS } from "../../schema/INITIATIVE_COLUMNS";
 

@@ -2,8 +2,8 @@ import { fetchAllFeatures, Feature } from "../../apis/features";
 import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Features from Rally
 export async function getFeaturesFromRally(): Promise<Feature[]> {

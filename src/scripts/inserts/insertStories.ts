@@ -2,8 +2,8 @@ import { fetchAllStories } from "../../apis/stories";
 import { STROY_COLUMNS } from "../../schema/STORY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Stories from Rally
 export async function getStoriesFromRally(): Promise<any[]> {

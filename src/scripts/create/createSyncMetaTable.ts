@@ -2,9 +2,10 @@ import {
   SYNC_META_DATA_COLUMNS,
   SyncMetaData,
 } from "../../schema/SYNC_META_DATA";
-import { ensureTableExists } from "../ensureTableExists";
+
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 export async function createSyncMetaTable(artifacts: string[]): Promise<void> {
   const pool = await dbPool;

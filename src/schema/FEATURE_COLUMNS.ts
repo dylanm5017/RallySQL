@@ -1,6 +1,6 @@
 import sql from "mssql";
 import { Feature } from "../apis/features";
-import { safeString } from "../utils/stringUtils";
+import { safeString } from "../scripts/utils/stringUtils";
 import { ColumnDef } from "./COLUMN_TYPE";
 
 export const FEATURE_COLUMNS: ColumnDef<Feature>[] = [

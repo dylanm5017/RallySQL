@@ -2,8 +2,8 @@ import { fetchWorkspaces, Workspace } from "../../apis/workspaces";
 import { WORKSPACE_COLUMNS } from "../../schema/WORKSPACE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Workspaces from Rally
 export async function getWorkspacesFromRally(): Promise<Workspace[]> {

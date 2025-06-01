@@ -2,8 +2,8 @@ import { fetchAllCompany, Company } from "../../apis/companies";
 import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import sql from "mssql";
-import { runPipeline } from "../scriptRunner";
-import { ensureTableExists } from "../ensureTableExists";
+import { runPipeline } from "../utils/scriptRunner";
+import { ensureTableExists } from "../utils/ensureTableExists";
 
 // Retrieve the Companies from Rally
 export async function getCompaniesFromRally(): Promise<Company[]> {

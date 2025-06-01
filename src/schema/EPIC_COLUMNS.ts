@@ -1,6 +1,6 @@
 import sql from "mssql";
 import { Epic } from "../apis/epics";
-import { safeString } from "../utils/stringUtils";
+import { safeString } from "../scripts/utils/stringUtils";
 import { ColumnDef } from "./COLUMN_TYPE";
 
 export const EPIC_COLUMNS: ColumnDef<Epic>[] = [

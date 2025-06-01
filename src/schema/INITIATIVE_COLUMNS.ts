@@ -1,5 +1,5 @@
 import sql from "mssql";
-import { safeString } from "../utils/stringUtils";
+import { safeString } from "../scripts/utils/stringUtils";
 import { ColumnDef } from "./COLUMN_TYPE";
 import { Initiative } from "../apis/initiative";
 

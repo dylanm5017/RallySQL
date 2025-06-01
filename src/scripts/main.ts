@@ -20,14 +20,14 @@ const SYNC_ARTIFACTS = [
 async function main() {
   try {
     await Promise.all([
-      // getAndInsertWorkspaces(),
-      // getAndInsertProjects(),
-      // getAndInsertCompanies(),
-      // getAndInsertInitiatives(),
-      // getAndInsertFeatures(),
-      // getAndInsertEpics(),
-      // getAndInsertStories(),
-      // getAndInsertTasks(),
+      getAndInsertWorkspaces(),
+      getAndInsertProjects(),
+      getAndInsertCompanies(),
+      getAndInsertInitiatives(),
+      getAndInsertFeatures(),
+      getAndInsertEpics(),
+      getAndInsertStories(),
+      getAndInsertTasks(),
     ]);
 
     // Run the SyncMetaData table creation last after all inserts
