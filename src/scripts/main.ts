@@ -9,6 +9,7 @@ import { getAndInsertFeatures } from "./inserts/insertFeatures";
 import { createSyncMetaTable } from "./create/createSyncMetaTable";
 import { getAndSyncTasks } from "./syncs/syncTasks";
 import { getAndSyncStories } from "./syncs/syncStories";
+import { getAndSyncFeatures } from "./syncs/syncFeatures";
 
 export const SYNC_ARTIFACTS = {
   Company: "Companies",
@@ -41,6 +42,7 @@ async function main() {
     await Promise.all([
       getAndSyncTasks(),
       getAndSyncStories(),
+      getAndSyncFeatures(),
       // Add other sync functions here as needed
     ]);
 
