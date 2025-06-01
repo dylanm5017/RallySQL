@@ -72,6 +72,11 @@ export async function ensureTableExists<T>(
   }
 
   // 2) Check/create the staging table [schema].[table_Staging]
+  // Don't do this for the SyncMetaData table, as it has no staging
+  if (table === "SyncMetaData") {
+    return;
+  }
+
   const stagingTable = `${table}_Staging`;
   const stagingCheck = await pool
     .request()
