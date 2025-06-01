@@ -45,23 +45,7 @@ export const fetchAllStories = async (): Promise<Story[]> => {
     if (Results.length === 0) break;
 
     // fix up nested refs // convert Parent to just ObjectID of parent story
-    Results.forEach((item: any) => {
-      if (item.UnifiedParent) item.UnifiedParent = item.UnifiedParent.ObjectID;
-      if (item.Project) item.Project = item.Project.ObjectID;
-    });
-
-    // map each raw item into our Story type
-    const pageStories: Story[] = Results.map((item: any) => ({
-      Name: item._refObjectName,
-      ObjectID: item.ObjectID,
-      _type: item._type,
-      FormattedID: item.FormattedID,
-      UnifiedParent: item.UnifiedParent || null,
-      Project: item.Project || null,
-      LastUpdateDate: item.LastUpdateDate
-        ? new Date(item.LastUpdateDate)
-        : undefined,
-    }));
+    const pageStories: Story[] = transformResultsToStories(Results);
 
     allStories = allStories.concat(pageStories);
     start += Results.length; // next offset = where this page left off
@@ -72,3 +56,70 @@ export const fetchAllStories = async (): Promise<Story[]> => {
 
   return allStories;
 };
+
+// Get Stories since the last sync date
+export const fetchStoriesSinceLastSync = async (
+  lastSyncDate: Date
+): Promise<Story[]> => {
+  const query = lastSyncDate
+    ? `(LastUpdateDate > "${lastSyncDate.toISOString()}")`
+    : undefined;
+
+  if (!query) {
+    console.warn("No last sync date provided, may need to setup tables.");
+    return [];
+  }
+
+  const pageSize = 200; // how many per request (max around 200 for Rally)
+  let start = 1; // Rally is 1-based by default
+  let storiesToUpdate: Story[] = [];
+  let totalResultCount = Infinity;
+
+  while (storiesToUpdate.length < totalResultCount) {
+    const { Results, TotalResultCount } = await rallyClient.query({
+      type: "hierarchicalrequirement",
+      fetch: fetchFields,
+      pagesize: pageSize,
+      limit: Infinity,
+      start,
+      query,
+      workspaceScopeDown: true,
+    });
+
+    totalResultCount = TotalResultCount;
+    if (Results.length === 0) break;
+
+    // fix up nested refs // convert Parent to just ObjectID of parent story
+    const pageStories: Story[] = transformResultsToStories(Results);
+
+    storiesToUpdate = storiesToUpdate.concat(pageStories);
+    start += Results.length; // next offset = where this page left off
+
+    // if for some reason we got back fewer than we asked, we’re done early
+    if (Results.length < pageSize) break;
+  }
+
+  return storiesToUpdate;
+};
+
+function transformResultsToStories(Results: any) {
+  Results.forEach((item: any) => {
+    if (item.UnifiedParent) item.UnifiedParent = item.UnifiedParent.ObjectID;
+    if (item.Project) item.Project = item.Project.ObjectID;
+  });
+
+  // map each raw item into our Story type
+  const pageStories: Story[] = Results.map((item: any) => ({
+    Name: item._refObjectName,
+    ObjectID: item.ObjectID,
+    _type: item._type,
+    FormattedID: item.FormattedID,
+    UnifiedParent: item.UnifiedParent || null,
+    Project: item.Project || null,
+    LastUpdateDate: item.LastUpdateDate
+      ? new Date(item.LastUpdateDate)
+      : undefined,
+  }));
+  return pageStories;
+}
+

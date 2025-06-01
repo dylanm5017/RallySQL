@@ -8,6 +8,7 @@ import { getAndInsertInitiatives } from "./inserts/insertInitiative";
 import { getAndInsertFeatures } from "./inserts/insertFeatures";
 import { createSyncMetaTable } from "./create/createSyncMetaTable";
 import { getAndSyncTasks } from "./syncs/syncTasks";
+import { getAndSyncStories } from "./syncs/syncStories";
 
 export const SYNC_ARTIFACTS = {
   Company: "Companies",
@@ -31,11 +32,17 @@ async function main() {
       // getAndInsertEpics(),
       // getAndInsertStories(),
       // getAndInsertTasks(),
-      getAndSyncTasks(),
     ]);
 
     // Run the SyncMetaData table creation last after all inserts
     await createSyncMetaTable(SYNC_ARTIFACTS_ARRAY);
+
+    // Run the syncs after all inserts
+    await Promise.all([
+      getAndSyncTasks(),
+      getAndSyncStories(),
+      // Add other sync functions here as needed
+    ]);
 
     console.log("All pipelines finished successfully.");
     process.exit(0);

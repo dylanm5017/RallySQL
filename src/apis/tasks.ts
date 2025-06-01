@@ -77,7 +77,7 @@ export const fetchTasksSinceLastSync = async (
 
   if (!query) {
     console.warn("No last sync date provided, may need to setup tables.");
-    exit(1);
+    return [];
   }
 
   const pageSize = 200; // WSAPI v1.x max page-size

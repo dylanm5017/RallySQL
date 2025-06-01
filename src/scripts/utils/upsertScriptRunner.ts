@@ -35,9 +35,6 @@ export async function runUpsertPipeline<T>({
       try {
         await upsertFn(items);
         console.log(`Successfully upserted ${items.length} ${itemName}.`);
-
-        // Update the last sync time in the database for this item type
-        await updateLastSyncDate(itemName, new Date());
       } catch (err) {
         console.error("Upsert failed:", err);
         process.exit(1);
@@ -47,15 +44,16 @@ export async function runUpsertPipeline<T>({
       console.log(`Deleting old ${itemName} entries…`);
       try {
         await deleteFn();
+
         console.log(`Successfully deleted old ${itemName} entries.`);
       } catch (err) {
         console.error("Deletion failed:", err);
         process.exit(1);
       }
       // Update the last sync time in the database for this item type
-      await updateLastSyncDate(itemName, new Date());
     }
   } finally {
+    await updateLastSyncDate(itemName, new Date());
     clearInterval(heartbeat);
   }
 }
