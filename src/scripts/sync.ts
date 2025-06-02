@@ -9,17 +9,24 @@ import { getAndSyncTasks } from "./syncs/syncTasks";
 import { getAndSyncWorkspaces } from "./syncs/syncWorkspaces";
 
 export async function startSync() {
+
+  const jobs = [
+    getAndSyncTasks,
+    getAndSyncStories,
+    getAndSyncFeatures,
+    getAndSyncEpics,
+    getAndSyncInitiatives,
+    getAndSyncCompanies,
+    getAndSyncWorkspaces,
+    getAndSyncProjects,
+  ];
+
   logger.info("===== Starting SYNC pipelines =====");
-  await Promise.all([
-    getAndSyncTasks(),
-    getAndSyncStories(),
-    getAndSyncFeatures(),
-    getAndSyncEpics(),
-    getAndSyncInitiatives(),
-    getAndSyncCompanies(),
-    getAndSyncWorkspaces(),
-    getAndSyncProjects(),
-  ]);
+  for (const job of jobs) {
+    logger.info(`Starting pipeline: ${job.name}`);
+    await job();
+    logger.info(`Completed pipeline: ${job.name}`);
+  }
   logger.info("All SYNC pipelines completed");
 }
 

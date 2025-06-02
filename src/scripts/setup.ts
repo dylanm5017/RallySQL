@@ -12,17 +12,24 @@ import { SYNC_ARTIFACTS_ARRAY } from "./main";
 
 export default async function setup() {
   logger.info("===== Starting INSERT pipelines =====");
-  // 1) Run all "getAndInsert" jobs in parallel
-  await Promise.all([
-    // getAndInsertWorkspaces(),
-    // getAndInsertProjects(),
-    // getAndInsertCompanies(),
-    // getAndInsertInitiatives(),
-    // getAndInsertEpics(),
-    getAndInsertFeatures(),
-    //getAndInsertStories(),
-    //getAndInsertTasks(),
-  ]);
+  // List of jobs in order (edit order as needed for dependencies)
+  const jobs = [
+    getAndInsertWorkspaces,
+    getAndInsertProjects,
+    getAndInsertCompanies,
+    getAndInsertInitiatives,
+    getAndInsertEpics,
+    getAndInsertFeatures,
+    getAndInsertStories,
+    getAndInsertTasks,
+  ];
+
+  for (const job of jobs) {
+    logger.info(`Starting pipeline: ${job.name}`);
+    await job();
+    logger.info(`Completed pipeline: ${job.name}`);
+  }
+
   logger.info("All INSERT pipelines completed");
 
   // 2) Create or update the SyncMetaData table
