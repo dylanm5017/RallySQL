@@ -2,8 +2,8 @@
 
 import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
-import { ensureTableExists } from "../utils/ensureTableExists";
-import { runUpsertPipeline } from "../utils/upsertScriptRunner";
+import { ensureTableExists } from "../create/createTableIfNotExists";
+import { runUpsertPipeline } from "../runners/upsertScriptRunner";
 import { SYNC_ARTIFACTS } from "../main";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchProjects, Project } from "../../apis/projects";

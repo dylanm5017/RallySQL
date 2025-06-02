@@ -4,10 +4,11 @@ import logger from "../logger";
 import { fetchAllCompany, Company } from "../../apis/companies";
 import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import { runPipeline } from "../utils/insertScriptRunner";
-import { ensureTableExists } from "../utils/ensureTableExists";
+
+import { ensureTableExists } from "../create/createTableIfNotExists";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 import { bulkUpsertInChunks } from "../utils/dbUtils";
+import { runPipeline } from "../runners/insertScriptRunner";
 
 // Retrieve the Companies from Rally
 export async function getCompaniesFromRally(): Promise<Company[]> {

@@ -4,8 +4,8 @@ import logger from "../logger";
 import { Epic, fetchAllEpics } from "../../apis/epics";
 import { EPIC_COLUMNS } from "../../schema/EPIC_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import { runPipeline } from "../utils/insertScriptRunner";
-import { ensureTableExists } from "../utils/ensureTableExists";
+import { runPipeline } from "../runners/insertScriptRunner";
+import { ensureTableExists } from "../create/createTableIfNotExists";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 import { bulkUpsertInChunks } from "../utils/dbUtils";
 

@@ -4,8 +4,8 @@ import logger from "../logger";
 import { fetchAllStories } from "../../apis/stories";
 import { STORY_COLUMNS } from "../../schema/STORY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import { runPipeline } from "../utils/insertScriptRunner";
-import { ensureTableExists } from "../utils/ensureTableExists";
+import { runPipeline } from "../runners/insertScriptRunner";
+import { ensureTableExists } from "../create/createTableIfNotExists";
 import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 

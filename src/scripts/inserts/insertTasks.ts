@@ -4,8 +4,8 @@ import logger from "../logger";
 import { fetchAllTasks, Task } from "../../apis/tasks";
 import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import { runPipeline } from "../utils/insertScriptRunner";
-import { ensureTableExists } from "../utils/ensureTableExists";
+import { runPipeline } from "../runners/insertScriptRunner";
+import { ensureTableExists } from "../create/createTableIfNotExists";
 import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils"; // <-- Make sure you have this util
 import { fetchWithRetry } from "../../apis/fetchUtils";
 

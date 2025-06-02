@@ -2,8 +2,8 @@
 
 import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
-import { ensureTableExists } from "../utils/ensureTableExists";
-import { runUpsertPipeline } from "../utils/upsertScriptRunner";
+import { ensureTableExists } from "../create/createTableIfNotExists";
+
 import { SYNC_ARTIFACTS } from "../main";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { Company, fetchAllCompany } from "../../apis/companies";
@@ -11,6 +11,7 @@ import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
+import { runUpsertPipeline } from "../runners/upsertScriptRunner";
 
 // Fetch all companies from Rally (full refresh)
 export async function getCompaniesFromRally(): Promise<Company[]> {

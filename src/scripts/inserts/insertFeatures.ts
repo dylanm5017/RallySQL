@@ -2,8 +2,8 @@ import logger from "../logger";
 import { fetchAllFeatures, Feature } from "../../apis/features";
 import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import { runPipeline } from "../utils/insertScriptRunner";
-import { ensureTableExists } from "../utils/ensureTableExists";
+import { runPipeline } from "../runners/insertScriptRunner";
+import { ensureTableExists } from "../create/createTableIfNotExists";
 import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
