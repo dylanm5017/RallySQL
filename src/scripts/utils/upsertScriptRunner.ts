@@ -1,7 +1,6 @@
-// UpsertScriptRunner.ts
-
 import logger from "../logger";
 import { updateLastSyncDate } from "../update/updateLastSyncDate";
+import { withErrorLogging } from "./loggingUtils";
 
 export type UpsertPipelineConfig<T> = {
   fetchFn: () => Promise<T[]>; // e.g. getTasksFromRally
@@ -21,55 +20,51 @@ export async function runUpsertPipeline<T>({
 }: UpsertPipelineConfig<T>): Promise<void> {
   logger.info(`Starting upsert pipeline for ${itemName}…`);
 
-  // every 30s, log that we're still here
   const heartbeat = setInterval(() => {
     logger.debug(`[${itemName}] still running…`);
   }, 30_000);
 
   try {
+    // 1. Fetch
     logger.info(`[${itemName}] Fetching items from Rally…`);
-    let items: T[];
-    try {
-      items = await fetchFn();
-      logger.info(`[${itemName}] Retrieved ${items.length} items.`);
-    } catch (fetchErr) {
-      logger.error(`[${itemName}] Fetch failed:`, {
-        error: fetchErr instanceof Error ? fetchErr.stack : fetchErr,
-      });
+    const items = await withErrorLogging(
+      () => fetchFn(),
+      `${itemName}:fetchFn`
+    );
+    if (!items) {
       process.exit(1);
-      return; // unreachable, but satisfies type
+      return;
     }
+    logger.info(`[${itemName}] Retrieved ${items.length} items.`);
 
+    // 2. Upsert (if there are items)
     if (items.length === 0) {
       logger.info(`[${itemName}] No items found; nothing to upsert.`);
     } else {
       logger.info(`[${itemName}] Starting upsert of ${items.length} items…`);
-      try {
-        await upsertFn(items);
-        logger.info(
-          `[${itemName}] Successfully upserted ${items.length} items.`
-        );
-      } catch (upsertErr) {
-        logger.error(`[${itemName}] Upsert failed:`, {
-          error: upsertErr instanceof Error ? upsertErr.stack : upsertErr,
-        });
+      const upserted = await withErrorLogging(
+        () => upsertFn(items),
+        `${itemName}:upsertFn`
+      );
+      if (upserted === null) {
         process.exit(1);
         return;
       }
+      logger.info(`[${itemName}] Successfully upserted ${items.length} items.`);
     }
 
+    // 3. Delete (optional)
     if (deleteFn) {
       logger.info(`[${itemName}] Deleting old entries…`);
-      try {
-        await deleteFn();
-        logger.info(`[${itemName}] Successfully deleted old entries.`);
-      } catch (deleteErr) {
-        logger.error(`[${itemName}] Deletion failed:`, {
-          error: deleteErr instanceof Error ? deleteErr.stack : deleteErr,
-        });
+      const deleted = await withErrorLogging(
+        () => deleteFn(),
+        `${itemName}:deleteFn`
+      );
+      if (deleted === null) {
         process.exit(1);
         return;
       }
+      logger.info(`[${itemName}] Successfully deleted old entries.`);
     }
   } finally {
     try {
