@@ -9,7 +9,7 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { Company, fetchAllCompany } from "../../apis/companies";
 import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/chunkArray";
+import { chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch all companies from Rally (full refresh)

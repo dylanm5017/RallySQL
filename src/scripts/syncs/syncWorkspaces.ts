@@ -9,7 +9,7 @@ import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchWorkspaces, Workspace } from "../../apis/workspaces";
 import { WORKSPACE_COLUMNS } from "../../schema/WORKSPACE_COLUMNS";
-import { chunkArray } from "../utils/chunkArray";
+import { chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 const CHUNK_SIZE = 1000;

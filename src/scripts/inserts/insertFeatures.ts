@@ -4,7 +4,7 @@ import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
-import { chunkArray } from "../utils/chunkArray";
+import { chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Features from Rally

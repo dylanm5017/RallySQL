@@ -9,7 +9,7 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchStoriesSinceLastSync, Story } from "../../apis/stories";
 import { STORY_COLUMNS } from "../../schema/STORY_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/chunkArray";
+import { chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch stories from Rally since last sync

@@ -12,7 +12,7 @@ import {
 } from "../../apis/initiative";
 import { INITIATIVE_COLUMNS } from "../../schema/INITIATIVE_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/chunkArray";
+import { chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch initiatives from Rally since last sync

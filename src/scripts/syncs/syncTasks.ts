@@ -9,7 +9,7 @@ import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchTasksSinceLastSync, Task } from "../../apis/tasks";
 import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
-import { chunkArray } from "../utils/chunkArray";
+import { chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 const CHUNK_SIZE = 1000;
