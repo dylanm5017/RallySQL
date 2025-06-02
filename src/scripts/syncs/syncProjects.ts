@@ -9,7 +9,7 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchProjects, Project } from "../../apis/projects";
 import { PROJECT_COLUMNS } from "../../schema/PROJECT_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch all projects from Rally (full refresh)
@@ -49,44 +49,21 @@ export async function upsertProjects(projects: Project[]): Promise<void> {
     throw err;
   }
 
-  const now = new Date();
-  const columns = PROJECT_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(projects, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const project of chunk) {
-      const values = PROJECT_COLUMNS.map((col) => col.getValue(project, now));
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Projects\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Projects (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Projects failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!projects.length) {
+    logger.info("No Projects to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Upserted ${totalUpserted} Projects into rally.Projects`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<Project>({
+    connection,
+    table: "`rally`.`Projects`",
+    columns: PROJECT_COLUMNS.map((col) => col.name),
+    getValues: (project) =>
+      PROJECT_COLUMNS.map((col) => col.getValue(project, now)),
+    items: projects,
+  });
 }
 
 // Delete projects that have been deleted in Rally

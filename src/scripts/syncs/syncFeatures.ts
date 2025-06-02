@@ -9,7 +9,7 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { Feature, fetchFeaturesSinceLastSync } from "../../apis/features";
 import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch features from Rally since last sync
@@ -60,44 +60,22 @@ export async function upsertFeatures(features: Feature[]): Promise<void> {
     throw err;
   }
 
-  const now = new Date();
-  const columns = FEATURE_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(features, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const feature of chunk) {
-      const values = FEATURE_COLUMNS.map((col) => col.getValue(feature, now));
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Features\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Features (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Features failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!features.length) {
+    logger.info("No Features to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Upserted ${totalUpserted} Features into rally.Features`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<Feature>({
+    connection,
+    table: "`rally`.`Features`",
+    columns: FEATURE_COLUMNS.map((col) => col.name),
+    getValues: (feature) =>
+      FEATURE_COLUMNS.map((col) => col.getValue(feature, now)),
+    items: features,
+    chunkSize: CHUNK_SIZE,
+  });
 }
 
 // Delete features that have been deleted in Rally

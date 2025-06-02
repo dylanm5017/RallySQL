@@ -9,7 +9,7 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchStoriesSinceLastSync, Story } from "../../apis/stories";
 import { STORY_COLUMNS } from "../../schema/STORY_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch stories from Rally since last sync
@@ -57,44 +57,21 @@ export async function upsertStories(stories: Story[]): Promise<void> {
     throw err;
   }
 
-  const now = new Date();
-  const columns = STORY_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(stories, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const story of chunk) {
-      const values = STORY_COLUMNS.map((col) => col.getValue(story, now));
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Stories\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Stories (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Stories failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!stories.length) {
+    logger.info("No Stories to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Upserted ${totalUpserted} Stories into rally.Stories`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<Story>({
+    connection,
+    table: "`rally`.`Stories`",
+    items: stories,
+    columns: STORY_COLUMNS.map((col) => col.name),
+    getValues: (story) => STORY_COLUMNS.map((col) => col.getValue(story, now)),
+    chunkSize: CHUNK_SIZE,
+  });
 }
 
 // Delete stories that have been deleted in Rally

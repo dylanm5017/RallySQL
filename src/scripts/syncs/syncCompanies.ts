@@ -9,7 +9,7 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { Company, fetchAllCompany } from "../../apis/companies";
 import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch all companies from Rally (full refresh)
@@ -49,45 +49,21 @@ export async function upsertCompanies(companies: Company[]): Promise<void> {
     throw err;
   }
 
-  // Bulk upsert in chunks
-  const now = new Date();
-  const columns = COMPANY_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(companies, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const company of chunk) {
-      const values = COMPANY_COLUMNS.map((col) => col.getValue(company, now));
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Companies\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Companies (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Companies failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!companies.length) {
+    logger.info("No Companies to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Upserted ${totalUpserted} Companies into rally.Companies`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<Company>({
+    connection,
+    table: "`rally`.`Companies`",
+    columns: COMPANY_COLUMNS.map((col) => col.name),
+    getValues: (company) =>
+      COMPANY_COLUMNS.map((col) => col.getValue(company, now)),
+    items: companies,
+  });
 }
 
 // Delete companies that have been deleted in Rally

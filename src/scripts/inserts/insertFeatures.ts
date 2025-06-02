@@ -4,7 +4,7 @@ import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Features from Rally
@@ -44,46 +44,22 @@ export async function bulkInsertFeatures(features: Feature[]): Promise<void> {
     throw err;
   }
 
-  const now = new Date();
-  const columns = FEATURE_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-
-  // Chunk the features
-  const featureChunks = chunkArray(features, CHUNK_SIZE);
-
-  let totalInserted = 0;
-
-  for (const chunk of featureChunks) {
-    const rows: any[][] = [];
-    for (const feature of chunk) {
-      const values = FEATURE_COLUMNS.map((col) => col.getValue(feature, now));
-      rows.push(values);
-    }
-    if (rows.length === 0) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Features\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalInserted += rows.length;
-      logger.info(
-        `Inserted chunk of ${rows.length} Features (total so far: ${totalInserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Bulk insert into rally.Features failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!features.length) {
+    logger.info("No Features to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Bulk‐loaded ${totalInserted} Features into rally.Features`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<Feature>({
+    connection,
+    table: "`rally`.`Features`",
+    columns: FEATURE_COLUMNS.map((col) => col.name),
+    getValues: (feature) =>
+      FEATURE_COLUMNS.map((col) => col.getValue(feature, now)),
+    items: features,
+    chunkSize: 1000,
+  });
 }
 
 export async function getAndInsertFeatures(): Promise<void> {

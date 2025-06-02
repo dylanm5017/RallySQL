@@ -7,6 +7,7 @@ import { dbPool } from "../../clients/dbClient";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { fetchWithRetry } from "../../apis/fetchUtils";
+import { bulkUpsertInChunks } from "../utils/dbUtils";
 
 // Retrieve the Projects from Rally
 export async function getProjectsFromRally(): Promise<any[]> {
@@ -42,40 +43,22 @@ export async function bulkInsertProjects(projects: any[]): Promise<void> {
     throw err;
   }
 
-  // Prepare bulk insert values
-  const now = new Date();
-  const columns = PROJECT_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const rows: any[][] = [];
-
-  for (const project of projects) {
-    const values = PROJECT_COLUMNS.map((col) => col.getValue(project, now));
-    rows.push(values);
-  }
-
-  if (rows.length === 0) {
-    logger.info("No projects to insert.");
+  if (!projects.length) {
+    logger.info("No Projects to insert, skipping bulk insert.");
     return;
   }
 
-  const sql = `
-    INSERT INTO \`rally\`.\`Projects\` (${columns.join(", ")})
-    VALUES ${rows.map(() => placeholders).join(",\n")}
-    ON DUPLICATE KEY UPDATE
-      ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-  `;
+  const now = new Date();
 
-  // Execute bulk insert
-  try {
-    const flatValues = rows.flat();
-    await connection.query(sql, flatValues);
-    logger.info(`Bulk‐loaded ${projects.length} Projects into rally.Projects`);
-  } catch (bulkErr) {
-    logger.error("Bulk insert into rally.Projects failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  await bulkUpsertInChunks<any>({
+    connection,
+    table: "`rally`.`Projects`", // backticks for MySQL
+    columns: PROJECT_COLUMNS.map((col) => col.name),
+    getValues: (project) =>
+      PROJECT_COLUMNS.map((col) => col.getValue(project, now)),
+    items: projects,
+    chunkSize: 1000,
+  });
 }
 
 // Kick off the pipeline with our shared helper:

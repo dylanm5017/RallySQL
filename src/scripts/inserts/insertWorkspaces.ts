@@ -7,6 +7,7 @@ import { dbPool } from "../../clients/dbClient";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { fetchWithRetry } from "../../apis/fetchUtils";
+import { bulkUpsertInChunks } from "../utils/dbUtils";
 
 // Retrieve the Workspaces from Rally
 export async function getWorkspacesFromRally(): Promise<Workspace[]> {
@@ -30,10 +31,8 @@ export async function bulkInsertWorkspaces(
   logger.info(
     `Starting bulk insert of ${workspaces.length} Workspaces into rally.Workspaces`
   );
-
   const connection = await dbPool;
 
-  // Ensure main and staging tables exist
   try {
     logger.debug("Ensuring rally.Workspaces and staging table exist");
     await ensureTableExists(
@@ -50,42 +49,17 @@ export async function bulkInsertWorkspaces(
     throw err;
   }
 
-  // Prepare insert statement
   const now = new Date();
-  const columns = WORKSPACE_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const values: any[] = [];
-  const rows: any[][] = [];
-
-  for (const workspace of workspaces) {
-    const row = WORKSPACE_COLUMNS.map((col) => col.getValue(workspace, now));
-    rows.push(row);
-  }
-
-  // Flatten for mysql2 bulk insert
-  rows.forEach((row) => values.push(...row));
-
-  const sql = `
-    INSERT INTO rally.Workspaces (${columns.join(", ")})
-    VALUES ${rows.map(() => placeholders).join(",\n")}
-    ON DUPLICATE KEY UPDATE
-      ${columns.map((col) => `${col} = VALUES(${col})`).join(", ")}
-  `;
-
-  // Execute bulk insert
-  try {
-    await connection.query(sql, values);
-    logger.info(
-      `Bulk‐loaded ${workspaces.length} Workspaces into rally.Workspaces`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk insert into rally.Workspaces failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  await bulkUpsertInChunks<Workspace>({
+    connection,
+    table: "`rally`.`Workspaces`", // backticks for MySQL
+    columns: WORKSPACE_COLUMNS.map((col) => col.name),
+    getValues: (workspace) =>
+      WORKSPACE_COLUMNS.map((col) => col.getValue(workspace, now)),
+    items: workspaces,
+    chunkSize: 1000,
+  });
 }
-
 // Export function to fetch and insert Workspaces
 export async function getAndInsertWorkspaces(): Promise<void> {
   await runPipeline<Workspace>({

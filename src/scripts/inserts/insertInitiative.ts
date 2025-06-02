@@ -7,6 +7,7 @@ import { ensureTableExists } from "../utils/ensureTableExists";
 import { Initiative, fetchAllInitiatives } from "../../apis/initiative";
 import { INITIATIVE_COLUMNS } from "../../schema/INITIATIVE_COLUMNS";
 import { fetchWithRetry } from "../../apis/fetchUtils";
+import { bulkUpsertInChunks } from "../utils/dbUtils";
 
 // Retrieve the Initiatives from Rally
 export async function getInitiativesFromRally(): Promise<Initiative[]> {
@@ -49,44 +50,22 @@ export async function bulkInsertInitiatives(
     throw err;
   }
 
-  // Prepare bulk insert
-  const now = new Date();
-  const columns = INITIATIVE_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const rows: any[][] = [];
-
-  for (const initiative of initiatives) {
-    const values = INITIATIVE_COLUMNS.map((col) =>
-      col.getValue(initiative, now)
-    );
-    rows.push(values);
-  }
-
-  if (rows.length === 0) {
-    logger.info("No initiatives to insert.");
+  if (!initiatives.length) {
+    logger.info("No Initiatives to insert, skipping bulk insert.");
     return;
   }
 
-  const sql = `
-    INSERT INTO \`rally\`.\`Initiatives\` (${columns.join(", ")})
-    VALUES ${rows.map(() => placeholders).join(",\n")}
-    ON DUPLICATE KEY UPDATE
-      ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-  `;
+  const now = new Date();
 
-  // Execute bulk insert
-  try {
-    const flatValues = rows.flat();
-    await connection.query(sql, flatValues);
-    logger.info(
-      `Bulk‐loaded ${initiatives.length} Initiatives into rally.Initiatives`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk insert into rally.Initiatives failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  await bulkUpsertInChunks<Initiative>({
+    connection,
+    table: "`rally`.`Initiatives`",
+    columns: INITIATIVE_COLUMNS.map((col) => col.name),
+    getValues: (initiative) =>
+      INITIATIVE_COLUMNS.map((col) => col.getValue(initiative, now)),
+    items: initiatives,
+    chunkSize: 1000, // Adjust chunk size as needed
+  });
 }
 
 export async function getAndInsertInitiatives(): Promise<void> {

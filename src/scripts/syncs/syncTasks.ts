@@ -9,7 +9,7 @@ import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchTasksSinceLastSync, Task } from "../../apis/tasks";
 import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 const CHUNK_SIZE = 1000;
@@ -55,44 +55,22 @@ export async function upsertTasks(tasks: Task[]): Promise<void> {
     throw err;
   }
 
-  const now = new Date();
-  const columns = TASK_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(tasks, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const task of chunk) {
-      const values = TASK_COLUMNS.map((col) => col.getValue(task, now));
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Tasks\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Tasks (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Tasks failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!tasks.length) {
+    logger.info("No Tasks to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Upserted ${totalUpserted} Tasks into rally.Tasks`);
+  const now = new Date();
+
+  // bulk upsert tasks in chunks
+  await bulkUpsertInChunks<Task>({
+    connection,
+    table: "`rally`.`Tasks`",
+    columns: TASK_COLUMNS.map((col) => col.name),
+    getValues: (task) => TASK_COLUMNS.map((col) => col.getValue(task, now)),
+    items: tasks,
+    chunkSize: CHUNK_SIZE,
+  });
 }
 
 // Delete tasks that have been deleted in Rally

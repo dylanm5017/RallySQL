@@ -9,7 +9,7 @@ import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchWorkspaces, Workspace } from "../../apis/workspaces";
 import { WORKSPACE_COLUMNS } from "../../schema/WORKSPACE_COLUMNS";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 const CHUNK_SIZE = 1000;
@@ -37,7 +37,6 @@ export async function upsertWorkspaces(workspaces: Workspace[]): Promise<void> {
 
   const connection = await dbPool;
 
-  // Ensure the Workspaces table exists
   try {
     logger.debug("Ensuring rally.Workspaces table exists");
     await ensureTableExists(
@@ -55,45 +54,15 @@ export async function upsertWorkspaces(workspaces: Workspace[]): Promise<void> {
   }
 
   const now = new Date();
-  const columns = WORKSPACE_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(workspaces, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const workspace of chunk) {
-      const values = WORKSPACE_COLUMNS.map((col) =>
-        col.getValue(workspace, now)
-      );
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Workspaces\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Workspaces (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Workspaces failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
-  }
-
-  logger.info(`Upserted ${totalUpserted} Workspaces into rally.Workspaces`);
+  await bulkUpsertInChunks<Workspace>({
+    connection,
+    table: "`rally`.`Workspaces`",
+    columns: WORKSPACE_COLUMNS.map((col) => col.name),
+    getValues: (workspace) =>
+      WORKSPACE_COLUMNS.map((col) => col.getValue(workspace, now)),
+    items: workspaces,
+    chunkSize: 1000,
+  });
 }
 
 // Delete workspaces that have been deleted in Rally

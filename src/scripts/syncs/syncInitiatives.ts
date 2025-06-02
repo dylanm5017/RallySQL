@@ -12,7 +12,7 @@ import {
 } from "../../apis/initiative";
 import { INITIATIVE_COLUMNS } from "../../schema/INITIATIVE_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch initiatives from Rally since last sync
@@ -72,46 +72,21 @@ export async function upsertInitiatives(
     throw err;
   }
 
-  const now = new Date();
-  const columns = INITIATIVE_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const chunks = chunkArray(initiatives, CHUNK_SIZE);
-
-  let totalUpserted = 0;
-
-  for (const chunk of chunks) {
-    const rows: any[][] = [];
-    for (const initiative of chunk) {
-      const values = INITIATIVE_COLUMNS.map((col) =>
-        col.getValue(initiative, now)
-      );
-      rows.push(values);
-    }
-    if (!rows.length) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Initiatives\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalUpserted += rows.length;
-      logger.info(
-        `Upserted chunk of ${rows.length} Initiatives (total so far: ${totalUpserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Upsert into rally.Initiatives failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!initiatives.length) {
+    logger.info("No Initiatives to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Upserted ${totalUpserted} Initiatives into rally.Initiatives`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<Initiative>({
+    connection,
+    table: "`rally`.`Initiatives`",
+    columns: INITIATIVE_COLUMNS.map((col) => col.name),
+    getValues: (initiative) =>
+      INITIATIVE_COLUMNS.map((col) => col.getValue(initiative, now)),
+    items: initiatives,
+  });
 }
 
 // Delete initiatives that have been deleted in Rally

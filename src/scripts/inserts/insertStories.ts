@@ -6,7 +6,7 @@ import { STORY_COLUMNS } from "../../schema/STORY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
-import { chunkArray } from "../utils/dbUtils";
+import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Stories from Rally
@@ -46,44 +46,21 @@ export async function bulkInsertStories(stories: any[]): Promise<void> {
     throw err;
   }
 
-  const now = new Date();
-  const columns = STORY_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const storyChunks = chunkArray(stories, CHUNK_SIZE);
-
-  let totalInserted = 0;
-
-  for (const chunk of storyChunks) {
-    const rows: any[][] = [];
-    for (const story of chunk) {
-      const values = STORY_COLUMNS.map((col) => col.getValue(story, now));
-      rows.push(values);
-    }
-    if (rows.length === 0) continue;
-
-    const sql = `
-      INSERT INTO \`rally\`.\`Stories\` (${columns.join(", ")})
-      VALUES ${rows.map(() => placeholders).join(",\n")}
-      ON DUPLICATE KEY UPDATE
-        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-    `;
-    const flatValues = rows.flat();
-
-    try {
-      await connection.query(sql, flatValues);
-      totalInserted += rows.length;
-      logger.info(
-        `Inserted chunk of ${rows.length} Stories (total so far: ${totalInserted})`
-      );
-    } catch (bulkErr) {
-      logger.error("Bulk insert into rally.Stories failed for a chunk:", {
-        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-      });
-      throw bulkErr;
-    }
+  if (!stories.length) {
+    logger.info("No Stories to insert, skipping bulk insert.");
+    return;
   }
 
-  logger.info(`Bulk‐loaded ${totalInserted} Stories into rally.Stories`);
+  const now = new Date();
+
+  await bulkUpsertInChunks<any>({
+    connection,
+    table: "`rally`.`Stories`",
+    columns: STORY_COLUMNS.map((col) => col.name),
+    getValues: (story) => STORY_COLUMNS.map((col) => col.getValue(story, now)),
+    items: stories,
+    chunkSize: 1000,
+  });
 }
 
 export async function getAndInsertStories(): Promise<void> {

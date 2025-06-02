@@ -7,6 +7,7 @@ import { dbPool } from "../../clients/dbClient";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { fetchWithRetry } from "../../apis/fetchUtils";
+import { bulkUpsertInChunks } from "../utils/dbUtils";
 
 // Retrieve the Epics from Rally
 export async function getEpicsFromRally(): Promise<Epic[]> {
@@ -40,40 +41,21 @@ export async function bulkInsertEpics(epics: Epic[]): Promise<void> {
     throw err;
   }
 
-  // Prepare multi-row insert values
-  const now = new Date();
-  const columns = EPIC_COLUMNS.map((col) => col.name);
-  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
-  const rows: any[][] = [];
-
-  for (const epic of epics) {
-    const values = EPIC_COLUMNS.map((col) => col.getValue(epic, now));
-    rows.push(values);
-  }
-
-  if (rows.length === 0) {
-    logger.info("No epics to insert.");
+  if (!epics.length) {
+    logger.info("No Epics to insert, skipping bulk insert.");
     return;
   }
 
-  const sql = `
-    INSERT INTO \`rally\`.\`Epics\` (${columns.join(", ")})
-    VALUES ${rows.map(() => placeholders).join(",\n")}
-    ON DUPLICATE KEY UPDATE
-      ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
-  `;
+  const now = new Date();
 
-  // Execute bulk insert
-  try {
-    const flatValues = rows.flat();
-    await connection.query(sql, flatValues);
-    logger.info(`Bulk‐loaded ${epics.length} Epics into rally.Epics`);
-  } catch (bulkErr) {
-    logger.error("Bulk insert into rally.Epics failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  await bulkUpsertInChunks<Epic>({
+    connection,
+    table: "`rally`.`Epics`",
+    columns: EPIC_COLUMNS.map((col) => col.name),
+    getValues: (epic) => EPIC_COLUMNS.map((col) => col.getValue(epic, now)),
+    items: epics,
+    chunkSize: 1000,
+  });
 }
 
 export async function getAndInsertEpics(): Promise<void> {
