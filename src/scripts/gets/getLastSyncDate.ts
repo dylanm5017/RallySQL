@@ -1,7 +1,6 @@
-// src/scripts/utils/getLastSyncDate.ts
-
-import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
+import logger from "../logger";
+
 import { SYNC_ARTIFACTS_ARRAY } from "../main";
 
 export const getLastSyncDate = async (type: string): Promise<Date | null> => {
@@ -20,17 +19,16 @@ export const getLastSyncDate = async (type: string): Promise<Date | null> => {
     }
 
     logger.info(`Querying last sync date for EntityType="${type}"`);
-    const result = await pool
-      .request()
-      .input("EntityType", type)
-      .query(
-        `SELECT last_sync_date
-           FROM [rally].[SyncMetaData]
-          WHERE entity_type = @EntityType`
-      );
+    // MySQL2 uses ? for parameters
+    const [rows]: any = await pool.execute(
+      `SELECT last_sync_date
+         FROM \`rally\`.\`SyncMetaData\`
+        WHERE entity_type = ?`,
+      [type]
+    );
 
-    if (result.recordset.length > 0) {
-      const rawDate = result.recordset[0].last_sync_date;
+    if (rows.length > 0) {
+      const rawDate = rows[0].last_sync_date;
       const parsed = rawDate ? new Date(rawDate) : null;
       logger.info(
         `Retrieved last sync date for "${type}": ${

@@ -2,7 +2,6 @@
 
 import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { runUpsertPipeline } from "../utils/upsertScriptRunner";
 import { SYNC_ARTIFACTS } from "../main";
@@ -10,6 +9,8 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { Feature, fetchFeaturesSinceLastSync } from "../../apis/features";
 import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
+import { chunkArray } from "../utils/chunkArray";
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch features from Rally since last sync
 export async function getFeaturesFromRally(): Promise<Feature[]> {
@@ -23,7 +24,9 @@ export async function getFeaturesFromRally(): Promise<Feature[]> {
       return [];
     }
     logger.debug(`Last sync date for Features: ${lastSyncTime.toISOString()}`);
-    const features = await fetchFeaturesSinceLastSync(lastSyncTime);
+    const features = await fetchWithRetry(() =>
+      fetchFeaturesSinceLastSync(lastSyncTime)
+    );
     logger.info(`Fetched ${features.length} Features from Rally.`);
     return features;
   } catch (error) {
@@ -34,117 +37,67 @@ export async function getFeaturesFromRally(): Promise<Feature[]> {
   }
 }
 
-// Upsert features into [rally].[Features] using MERGE
+// CHUNK SIZE: Tweak if needed
+const CHUNK_SIZE = 1000;
+
+// Upsert features into rally.Features using chunked ON DUPLICATE KEY UPDATE
 export async function upsertFeatures(features: Feature[]): Promise<void> {
   logger.info(
-    `Starting upsert of ${features.length} Features into [rally].[Features]`
+    `Starting upsert of ${features.length} Features into rally.Features`
   );
 
-  const pool = await dbPool;
+  const connection = await dbPool;
 
   // Ensure the Features table exists
   try {
-    logger.debug("Ensuring [rally].[Features] and staging table exist");
-    await ensureTableExists(pool, "rally", "Features", FEATURE_COLUMNS);
-    logger.info("[rally].[Features] is ready");
+    logger.debug("Ensuring rally.Features and staging table exist");
+    await ensureTableExists(connection, "rally", "Features", FEATURE_COLUMNS);
+    logger.info("rally.Features is ready");
   } catch (err) {
-    logger.error("Error ensuring Features table or staging exists:", {
+    logger.error("Error ensuring Features table exists:", {
       error: err instanceof Error ? err.stack : err,
     });
     throw err;
   }
 
-  const stagingFullName = "rally.Features_Staging";
-  const tvp = new sql.Table(stagingFullName);
-
-  // Add TVP columns
-  for (const col of FEATURE_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[${stagingFullName}] TVP columns: ${FEATURE_COLUMNS.map(
-      (c) => c.name
-    ).join(", ")}`
-  );
-
-  // Populate TVP rows
   const now = new Date();
-  for (const feature of features) {
-    const values = FEATURE_COLUMNS.map((col) => col.getValue(feature, now));
-    tvp.rows.add(...values);
-  }
-  logger.debug(
-    `[${stagingFullName}] Populated TVP with ${tvp.rows.length} rows.`
-  );
+  const columns = FEATURE_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const chunks = chunkArray(features, CHUNK_SIZE);
 
-  // Bulk load into staging
-  try {
-    await pool.request().bulk(tvp);
-    logger.info(
-      `Bulk‐loaded ${features.length} Features into [rally].[Features_Staging]`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk load into Features_Staging failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  let totalUpserted = 0;
 
-  // Build MERGE statement
-  const bracket = (s: string) => `[${s}]`;
-  const keyCols = ["rally_object_id"];
-  const keySet = new Set(keyCols);
+  for (const chunk of chunks) {
+    const rows: any[][] = [];
+    for (const feature of chunk) {
+      const values = FEATURE_COLUMNS.map((col) => col.getValue(feature, now));
+      rows.push(values);
+    }
+    if (!rows.length) continue;
 
-  const onClause = keyCols
-    .map((k) => `Target.${bracket(k)} = Source.${bracket(k)}`)
-    .join(" AND ");
+    const sql = `
+      INSERT INTO \`rally\`.\`Features\` (${columns.join(", ")})
+      VALUES ${rows.map(() => placeholders).join(",\n")}
+      ON DUPLICATE KEY UPDATE
+        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+    `;
+    const flatValues = rows.flat();
 
-  const nonKeyCols = FEATURE_COLUMNS.map((c) => c.name).filter(
-    (name) => !keySet.has(name)
-  );
-  const updateClause = nonKeyCols
-    .map((colName) => `Target.${bracket(colName)} = Source.${bracket(colName)}`)
-    .join(",\n            ");
-
-  const allCols = FEATURE_COLUMNS.map((c) => c.name);
-  const insertColsBr = allCols.map(bracket).join(", ");
-  const insertVals = allCols.map((c) => `Source.${bracket(c)}`).join(", ");
-
-  const mergeSql = `
-    MERGE INTO [rally].[Features] AS Target
-    USING [rally].[Features_Staging] AS Source
-      ON ${onClause}
-    WHEN MATCHED THEN
-      UPDATE SET
-            ${updateClause}
-    WHEN NOT MATCHED BY TARGET THEN
-      INSERT (${insertColsBr})
-      VALUES (${insertVals});
-  `.trim();
-
-  // Execute MERGE
-  try {
-    await pool.request().query(mergeSql);
-    logger.info(
-      `Merged ${features.length} Features from staging into [rally].[Features]`
-    );
-  } catch (mergeErr) {
-    logger.error("Merge into Features failed:", {
-      error: mergeErr instanceof Error ? mergeErr.stack : mergeErr,
-    });
-    throw mergeErr;
+    try {
+      await connection.query(sql, flatValues);
+      totalUpserted += rows.length;
+      logger.info(
+        `Upserted chunk of ${rows.length} Features (total so far: ${totalUpserted})`
+      );
+    } catch (bulkErr) {
+      logger.error("Upsert into rally.Features failed for a chunk:", {
+        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+      });
+      throw bulkErr;
+    }
   }
 
-  // Truncate staging
-  try {
-    await pool.request().query(`TRUNCATE TABLE [rally].[Features_Staging];`);
-    logger.info(`Truncated [rally].[Features_Staging]`);
-  } catch (truncateErr) {
-    logger.error("Truncating Features_Staging failed:", {
-      error: truncateErr instanceof Error ? truncateErr.stack : truncateErr,
-    });
-    throw truncateErr;
-  }
+  logger.info(`Upserted ${totalUpserted} Features into rally.Features`);
 }
 
 // Delete features that have been deleted in Rally
@@ -157,7 +110,7 @@ export async function upsertDeletedFeatures(): Promise<void> {
   }
 
   try {
-    const pool = await dbPool;
+    const connection = await dbPool;
     const deletedFeatures: DeletedItem[] = await fetchDeletedItems(
       lastSyncTime,
       "Feature"
@@ -166,7 +119,7 @@ export async function upsertDeletedFeatures(): Promise<void> {
     logger.info(
       `Found ${deletedFeatures.length} deleted Features since last sync.`
     );
-    if (deletedFeatures.length === 0) {
+    if (!deletedFeatures.length) {
       logger.debug("No deleted Features to remove.");
       return;
     }
@@ -174,15 +127,16 @@ export async function upsertDeletedFeatures(): Promise<void> {
     const oids = deletedFeatures.map((item) => item.ItemOID);
     logger.debug(`Deleted Feature OIDs: ${oids.join(", ")}`);
 
-    // Build and execute DELETE statement
+    // Use parameterized query for deletion
+    const placeholders = oids.map(() => "?").join(", ");
     const deleteSql = `
-      DELETE FROM [rally].[Features]
-      WHERE rally_object_id IN (${oids.join(", ")});
+      DELETE FROM \`rally\`.\`Features\`
+      WHERE rally_object_id IN (${placeholders});
     `.trim();
 
-    await pool.request().query(deleteSql);
+    await connection.query(deleteSql, oids);
     logger.info(
-      `Deleted ${deletedFeatures.length} Features from [rally].[Features]`
+      `Deleted ${deletedFeatures.length} Features from rally.Features`
     );
   } catch (err) {
     logger.error("Error upserting deleted Features:", {

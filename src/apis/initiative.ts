@@ -145,7 +145,7 @@ function transformResultsToInitiatives(Results: any) {
   const pageInitiative: Initiative[] = Results.map((item: any) => ({
     Name: item.Name,
     ObjectID: item.ObjectID,
-    CreationDate: item.CreationDate ?? null,
+    CreationDate: item.CreationDate ? new Date(item.CreationDate) : null,
     CreatedBy: item.CreatedBy ?? null,
     Parent: item.Parent ?? null,
     State: item.State ?? null,

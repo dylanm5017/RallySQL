@@ -1,18 +1,17 @@
-// src/scripts/inserts/getAndInsertFeatures.ts
-
 import logger from "../logger";
 import { fetchAllFeatures, Feature } from "../../apis/features";
 import { FEATURE_COLUMNS } from "../../schema/FEATURE_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
+import { chunkArray } from "../utils/chunkArray";
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Features from Rally
 export async function getFeaturesFromRally(): Promise<Feature[]> {
   logger.info("Fetching Features from Rally…");
   try {
-    const features = await fetchAllFeatures();
+    const features = await fetchWithRetry(() => fetchAllFeatures());
     logger.info(`Fetched ${features.length} Features from Rally.`);
     return features;
   } catch (error) {
@@ -23,18 +22,21 @@ export async function getFeaturesFromRally(): Promise<Feature[]> {
   }
 }
 
+// CHUNK SIZE: tweak as appropriate (1000 is good for MySQL in most cases)
+const CHUNK_SIZE = 1000;
+
 export async function bulkInsertFeatures(features: Feature[]): Promise<void> {
   logger.info(
-    `Starting bulk insert of ${features.length} Features into [rally].[Features]`
+    `Starting bulk insert of ${features.length} Features into rally.Features`
   );
 
-  const pool = await dbPool;
+  const connection = await dbPool;
 
   // Ensure the Features table exists
   try {
-    logger.debug("Ensuring [rally].[Features] and staging table exist");
-    await ensureTableExists(pool, "rally", "Features", FEATURE_COLUMNS);
-    logger.info("[rally].[Features] is ready");
+    logger.debug("Ensuring rally.Features and staging table exist");
+    await ensureTableExists(connection, "rally", "Features", FEATURE_COLUMNS);
+    logger.info("rally.Features is ready");
   } catch (err) {
     logger.error("Error ensuring table exists for Features:", {
       error: err instanceof Error ? err.stack : err,
@@ -42,37 +44,46 @@ export async function bulkInsertFeatures(features: Feature[]): Promise<void> {
     throw err;
   }
 
-  // Build the TVP
-  const tvp = new sql.Table("rally.Features");
-  for (const col of FEATURE_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[rally.Features] TVP columns: ${FEATURE_COLUMNS.map((c) => c.name).join(
-      ", "
-    )}`
-  );
-
-  // Populate TVP rows
   const now = new Date();
-  for (const feature of features) {
-    const values = FEATURE_COLUMNS.map((col) => col.getValue(feature, now));
-    tvp.rows.add(...values);
-  }
-  logger.debug(`[rally.Features] Populated TVP with ${tvp.rows.length} rows.`);
+  const columns = FEATURE_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
 
-  // Execute bulk insert
-  try {
-    await pool.request().bulk(tvp);
-    logger.info(
-      `Bulk‐loaded ${features.length} Features into [rally].[Features]`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk insert into [rally].[Features] failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
+  // Chunk the features
+  const featureChunks = chunkArray(features, CHUNK_SIZE);
+
+  let totalInserted = 0;
+
+  for (const chunk of featureChunks) {
+    const rows: any[][] = [];
+    for (const feature of chunk) {
+      const values = FEATURE_COLUMNS.map((col) => col.getValue(feature, now));
+      rows.push(values);
+    }
+    if (rows.length === 0) continue;
+
+    const sql = `
+      INSERT INTO \`rally\`.\`Features\` (${columns.join(", ")})
+      VALUES ${rows.map(() => placeholders).join(",\n")}
+      ON DUPLICATE KEY UPDATE
+        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+    `;
+    const flatValues = rows.flat();
+
+    try {
+      await connection.query(sql, flatValues);
+      totalInserted += rows.length;
+      logger.info(
+        `Inserted chunk of ${rows.length} Features (total so far: ${totalInserted})`
+      );
+    } catch (bulkErr) {
+      logger.error("Bulk insert into rally.Features failed for a chunk:", {
+        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+      });
+      throw bulkErr;
+    }
   }
+
+  logger.info(`Bulk‐loaded ${totalInserted} Features into rally.Features`);
 }
 
 export async function getAndInsertFeatures(): Promise<void> {

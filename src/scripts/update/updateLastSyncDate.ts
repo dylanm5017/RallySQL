@@ -17,17 +17,15 @@ export const updateLastSyncDate = async (
       return false;
     }
 
-    const result = await pool
-      .request()
-      .input("EntityType", type)
-      .input("LastSyncDate", newSyncDate)
-      .query(
-        `UPDATE [rally].[SyncMetaData]
-                     SET last_sync_date = @LastSyncDate
-                 WHERE entity_type = @EntityType`
-      );
+    // MySQL uses ? for parameter placeholders
+    const [result]: any = await pool.execute(
+      `UPDATE \`rally\`.\`SyncMetaData\`
+         SET last_sync_date = ?
+       WHERE entity_type = ?`,
+      [newSyncDate, type]
+    );
 
-    if (result.rowsAffected[0] > 0) {
+    if (result.affectedRows > 0) {
       return true;
     } else {
       console.warn(`No rows updated for EntityType: ${type}`);

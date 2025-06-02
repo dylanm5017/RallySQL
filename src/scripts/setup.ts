@@ -14,14 +14,14 @@ export default async function setup() {
   logger.info("===== Starting INSERT pipelines =====");
   // 1) Run all "getAndInsert" jobs in parallel
   await Promise.all([
-    getAndInsertWorkspaces(),
-    getAndInsertProjects(),
-    getAndInsertCompanies(),
-    getAndInsertInitiatives(),
+    // getAndInsertWorkspaces(),
+    // getAndInsertProjects(),
+    // getAndInsertCompanies(),
+    // getAndInsertInitiatives(),
+    // getAndInsertEpics(),
     getAndInsertFeatures(),
-    getAndInsertEpics(),
-    getAndInsertStories(),
-    getAndInsertTasks(),
+    //getAndInsertStories(),
+    //getAndInsertTasks(),
   ]);
   logger.info("All INSERT pipelines completed");
 

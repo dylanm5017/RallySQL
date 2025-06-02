@@ -4,15 +4,15 @@ import logger from "../logger";
 import { Epic, fetchAllEpics } from "../../apis/epics";
 import { EPIC_COLUMNS } from "../../schema/EPIC_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Epics from Rally
 export async function getEpicsFromRally(): Promise<Epic[]> {
   logger.info("Fetching Epics from Rally…");
   try {
-    const epics = await fetchAllEpics();
+    const epics = await fetchWithRetry(() => fetchAllEpics());
     logger.info(`Fetched ${epics.length} Epics from Rally.`);
     return epics;
   } catch (error) {
@@ -24,17 +24,15 @@ export async function getEpicsFromRally(): Promise<Epic[]> {
 }
 
 export async function bulkInsertEpics(epics: Epic[]): Promise<void> {
-  logger.info(
-    `Starting bulk insert of ${epics.length} Epics into [rally].[Epics]`
-  );
+  logger.info(`Starting bulk insert of ${epics.length} Epics into rally.Epics`);
 
-  const pool = await dbPool;
+  const connection = await dbPool;
 
   // Ensure the Epics table exists
   try {
-    logger.debug("Ensuring [rally].[Epics] and staging table exist");
-    await ensureTableExists(pool, "rally", "Epics", EPIC_COLUMNS);
-    logger.info("[rally].[Epics] is ready");
+    logger.debug("Ensuring rally.Epics and staging table exist");
+    await ensureTableExists(connection, "rally", "Epics", EPIC_COLUMNS);
+    logger.info("rally.Epics is ready");
   } catch (err) {
     logger.error("Error ensuring table exists for Epics:", {
       error: err instanceof Error ? err.stack : err,
@@ -42,29 +40,36 @@ export async function bulkInsertEpics(epics: Epic[]): Promise<void> {
     throw err;
   }
 
-  // Build the TVP
-  const tvp = new sql.Table("rally.Epics");
-  for (const col of EPIC_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[rally.Epics] TVP columns: ${EPIC_COLUMNS.map((c) => c.name).join(", ")}`
-  );
-
-  // Populate TVP rows
+  // Prepare multi-row insert values
   const now = new Date();
+  const columns = EPIC_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const rows: any[][] = [];
+
   for (const epic of epics) {
     const values = EPIC_COLUMNS.map((col) => col.getValue(epic, now));
-    tvp.rows.add(...values);
+    rows.push(values);
   }
-  logger.debug(`[rally.Epics] Populated TVP with ${tvp.rows.length} rows.`);
+
+  if (rows.length === 0) {
+    logger.info("No epics to insert.");
+    return;
+  }
+
+  const sql = `
+    INSERT INTO \`rally\`.\`Epics\` (${columns.join(", ")})
+    VALUES ${rows.map(() => placeholders).join(",\n")}
+    ON DUPLICATE KEY UPDATE
+      ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+  `;
 
   // Execute bulk insert
   try {
-    await pool.request().bulk(tvp);
-    logger.info(`Bulk‐loaded ${epics.length} Epics into [rally].[Epics]`);
+    const flatValues = rows.flat();
+    await connection.query(sql, flatValues);
+    logger.info(`Bulk‐loaded ${epics.length} Epics into rally.Epics`);
   } catch (bulkErr) {
-    logger.error("Bulk insert into [rally].[Epics] failed:", {
+    logger.error("Bulk insert into rally.Epics failed:", {
       error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
     });
     throw bulkErr;

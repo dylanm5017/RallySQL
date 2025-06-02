@@ -1,5 +1,3 @@
-import sql from "mssql";
-
 import { ColumnDef } from "./COLUMN_TYPE";
 
 export interface SyncMetaData {
@@ -11,29 +9,29 @@ export interface SyncMetaData {
 export const SYNC_META_DATA_COLUMNS: ColumnDef<SyncMetaData>[] = [
   {
     name: "entity_type",
-    type: sql.NVarChar(255),
-    sqlType: "NVARCHAR(255)",
+    type: "VARCHAR(255)", // MySQL string type
+    sqlType: "VARCHAR(255)",
     options: { nullable: false },
     getValue: (meta) => meta.EntityType,
   },
   {
     name: "last_sync_date",
-    type: sql.DateTime2,
-    sqlType: "DATETIME2",
+    type: "DATETIME", // MySQL date-time type
+    sqlType: "DATETIME",
     options: { nullable: false },
     getValue: (meta) => meta.lastSyncDate,
   },
   {
     name: "created_at",
-    type: sql.DateTime2,
-    sqlType: "DATETIME2",
+    type: "DATETIME",
+    sqlType: "DATETIME",
     options: { nullable: false },
     getValue: (_, now) => now,
   },
   {
     name: "updated_at",
-    type: sql.DateTime2,
-    sqlType: "DATETIME2",
+    type: "DATETIME",
+    sqlType: "DATETIME",
     options: { nullable: false },
     getValue: (_, now) => now,
   },

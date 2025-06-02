@@ -4,15 +4,15 @@ import logger from "../logger";
 import { fetchAllCompany, Company } from "../../apis/companies";
 import { COMPANY_COLUMNS } from "../../schema/COMPANY_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Companies from Rally
 export async function getCompaniesFromRally(): Promise<Company[]> {
   logger.info("Fetching Companies from Rally…");
   try {
-    const companies = await fetchAllCompany();
+    const companies = await fetchWithRetry(() => fetchAllCompany());
     logger.info(`Fetched ${companies.length} Companies from Rally.`);
     return companies;
   } catch (error) {
@@ -25,16 +25,16 @@ export async function getCompaniesFromRally(): Promise<Company[]> {
 
 export async function bulkInsertCompanies(companies: Company[]): Promise<void> {
   logger.info(
-    `Starting bulk insert of ${companies.length} Companies into [rally].[Companies]`
+    `Starting bulk insert of ${companies.length} Companies into rally.Companies`
   );
 
-  const pool = await dbPool;
+  const connection = await dbPool;
 
   // Ensure the Companies table exists
   try {
-    logger.debug("Ensuring [rally].[Companies] and staging table exist");
-    await ensureTableExists(pool, "rally", "Companies", COMPANY_COLUMNS);
-    logger.info("[rally].[Companies] is ready");
+    logger.debug("Ensuring rally.Companies and staging table exist");
+    await ensureTableExists(connection, "rally", "Companies", COMPANY_COLUMNS);
+    logger.info("rally.Companies is ready");
   } catch (err) {
     logger.error("Error ensuring table exists for Companies:", {
       error: err instanceof Error ? err.stack : err,
@@ -42,33 +42,38 @@ export async function bulkInsertCompanies(companies: Company[]): Promise<void> {
     throw err;
   }
 
-  // Build the TVP
-  const tvp = new sql.Table("rally.Companies");
-  for (const col of COMPANY_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[rally.Companies] TVP columns: ${COMPANY_COLUMNS.map((c) => c.name).join(
-      ", "
-    )}`
-  );
-
-  // Populate TVP rows
+  // Build parameterized bulk insert values
   const now = new Date();
+  const columns = COMPANY_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const rows: any[][] = [];
+
   for (const comp of companies) {
     const values = COMPANY_COLUMNS.map((col) => col.getValue(comp, now));
-    tvp.rows.add(...values);
+    rows.push(values);
   }
-  logger.debug(`[rally.Companies] Populated TVP with ${tvp.rows.length} rows.`);
+
+  if (rows.length === 0) {
+    logger.info("No companies to insert.");
+    return;
+  }
+
+  const sql = `
+    INSERT INTO \`rally\`.\`Companies\` (${columns.join(", ")})
+    VALUES ${rows.map(() => placeholders).join(",\n")}
+    ON DUPLICATE KEY UPDATE
+      ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+  `;
 
   // Execute bulk insert
   try {
-    await pool.request().bulk(tvp);
+    const flatValues = rows.flat();
+    await connection.query(sql, flatValues);
     logger.info(
-      `Bulk‐loaded ${companies.length} Companies into [rally].[Companies]`
+      `Bulk‐loaded ${companies.length} Companies into rally.Companies`
     );
   } catch (bulkErr) {
-    logger.error("Bulk insert into [rally].[Companies] failed:", {
+    logger.error("Bulk insert into rally.Companies failed:", {
       error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
     });
     throw bulkErr;

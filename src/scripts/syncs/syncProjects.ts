@@ -2,7 +2,6 @@
 
 import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { runUpsertPipeline } from "../utils/upsertScriptRunner";
 import { SYNC_ARTIFACTS } from "../main";
@@ -10,12 +9,14 @@ import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchProjects, Project } from "../../apis/projects";
 import { PROJECT_COLUMNS } from "../../schema/PROJECT_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
+import { chunkArray } from "../utils/chunkArray";
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch all projects from Rally (full refresh)
 export async function getProjectsFromRally(): Promise<Project[]> {
   logger.info("Fetching Projects from Rally for upsert…");
   try {
-    const projects = await fetchProjects();
+    const projects = await fetchWithRetry(() => fetchProjects());
     logger.info(`Fetched ${projects.length} Projects from Rally.`);
     return projects;
   } catch (error) {
@@ -26,19 +27,21 @@ export async function getProjectsFromRally(): Promise<Project[]> {
   }
 }
 
-// Upsert projects into [rally].[Projects] using MERGE
+const CHUNK_SIZE = 1000;
+
+// Upsert projects into rally.Projects using chunked ON DUPLICATE KEY UPDATE
 export async function upsertProjects(projects: Project[]): Promise<void> {
   logger.info(
-    `Starting upsert of ${projects.length} Projects into [rally].[Projects]`
+    `Starting upsert of ${projects.length} Projects into rally.Projects`
   );
 
-  const pool = await dbPool;
+  const connection = await dbPool;
 
-  // Ensure the Projects and staging tables exist
+  // Ensure the Projects table exists
   try {
-    logger.debug("Ensuring [rally].[Projects] and staging table exist");
-    await ensureTableExists(pool, "rally", "Projects", PROJECT_COLUMNS);
-    logger.info("[rally].[Projects] is ready");
+    logger.debug("Ensuring rally.Projects and staging table exist");
+    await ensureTableExists(connection, "rally", "Projects", PROJECT_COLUMNS);
+    logger.info("rally.Projects is ready");
   } catch (err) {
     logger.error("Error ensuring Projects table or staging exists:", {
       error: err instanceof Error ? err.stack : err,
@@ -46,97 +49,44 @@ export async function upsertProjects(projects: Project[]): Promise<void> {
     throw err;
   }
 
-  const stagingFullName = "rally.Projects_Staging";
-  const tvp = new sql.Table(stagingFullName);
-
-  // Add TVP columns
-  for (const col of PROJECT_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[${stagingFullName}] TVP columns: ${PROJECT_COLUMNS.map(
-      (c) => c.name
-    ).join(", ")}`
-  );
-
-  // Populate TVP rows
   const now = new Date();
-  for (const project of projects) {
-    const values = PROJECT_COLUMNS.map((col) => col.getValue(project, now));
-    tvp.rows.add(...values);
-  }
-  logger.debug(
-    `[${stagingFullName}] Populated TVP with ${tvp.rows.length} rows.`
-  );
+  const columns = PROJECT_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const chunks = chunkArray(projects, CHUNK_SIZE);
 
-  // Bulk load into staging
-  try {
-    await pool.request().bulk(tvp);
-    logger.info(
-      `Bulk‐loaded ${projects.length} Projects into [rally].[Projects_Staging]`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk load into Projects_Staging failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  let totalUpserted = 0;
 
-  // Build MERGE statement
-  const bracket = (s: string) => `[${s}]`;
-  const keyCols = ["rally_object_id"];
-  const keySet = new Set(keyCols);
+  for (const chunk of chunks) {
+    const rows: any[][] = [];
+    for (const project of chunk) {
+      const values = PROJECT_COLUMNS.map((col) => col.getValue(project, now));
+      rows.push(values);
+    }
+    if (!rows.length) continue;
 
-  const onClause = keyCols
-    .map((k) => `Target.${bracket(k)} = Source.${bracket(k)}`)
-    .join(" AND ");
+    const sql = `
+      INSERT INTO \`rally\`.\`Projects\` (${columns.join(", ")})
+      VALUES ${rows.map(() => placeholders).join(",\n")}
+      ON DUPLICATE KEY UPDATE
+        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+    `;
+    const flatValues = rows.flat();
 
-  const nonKeyCols = PROJECT_COLUMNS.map((c) => c.name).filter(
-    (name) => !keySet.has(name)
-  );
-  const updateClause = nonKeyCols
-    .map((colName) => `Target.${bracket(colName)} = Source.${bracket(colName)}`)
-    .join(",\n            ");
-
-  const allCols = PROJECT_COLUMNS.map((c) => c.name);
-  const insertColsBr = allCols.map(bracket).join(", ");
-  const insertVals = allCols.map((c) => `Source.${bracket(c)}`).join(", ");
-
-  const mergeSql = `
-    MERGE INTO [rally].[Projects] AS Target
-    USING [rally].[Projects_Staging] AS Source
-      ON ${onClause}
-    WHEN MATCHED THEN
-      UPDATE SET
-            ${updateClause}
-    WHEN NOT MATCHED BY TARGET THEN
-      INSERT (${insertColsBr})
-      VALUES (${insertVals});
-  `.trim();
-
-  // Execute MERGE
-  try {
-    await pool.request().query(mergeSql);
-    logger.info(
-      `Merged ${projects.length} Projects from staging into [rally].[Projects]`
-    );
-  } catch (mergeErr) {
-    logger.error("Merge into Projects failed:", {
-      error: mergeErr instanceof Error ? mergeErr.stack : mergeErr,
-    });
-    throw mergeErr;
+    try {
+      await connection.query(sql, flatValues);
+      totalUpserted += rows.length;
+      logger.info(
+        `Upserted chunk of ${rows.length} Projects (total so far: ${totalUpserted})`
+      );
+    } catch (bulkErr) {
+      logger.error("Upsert into rally.Projects failed for a chunk:", {
+        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+      });
+      throw bulkErr;
+    }
   }
 
-  // Truncate staging
-  try {
-    await pool.request().query(`TRUNCATE TABLE [rally].[Projects_Staging];`);
-    logger.info(`Truncated [rally].[Projects_Staging]`);
-  } catch (truncateErr) {
-    logger.error("Truncating Projects_Staging failed:", {
-      error: truncateErr instanceof Error ? truncateErr.stack : truncateErr,
-    });
-    throw truncateErr;
-  }
+  logger.info(`Upserted ${totalUpserted} Projects into rally.Projects`);
 }
 
 // Delete projects that have been deleted in Rally
@@ -149,7 +99,7 @@ export async function upsertDeletedProjects(): Promise<void> {
   }
 
   try {
-    const pool = await dbPool;
+    const connection = await dbPool;
     const deletedProjects: DeletedItem[] = await fetchDeletedItems(
       lastSyncTime,
       "Project"
@@ -158,7 +108,7 @@ export async function upsertDeletedProjects(): Promise<void> {
     logger.info(
       `Found ${deletedProjects.length} deleted Projects since last sync.`
     );
-    if (deletedProjects.length === 0) {
+    if (!deletedProjects.length) {
       logger.debug("No deleted Projects to remove.");
       return;
     }
@@ -166,15 +116,16 @@ export async function upsertDeletedProjects(): Promise<void> {
     const oids = deletedProjects.map((item) => item.ItemOID);
     logger.debug(`Deleted Project OIDs: ${oids.join(", ")}`);
 
-    // Build and execute DELETE statement
+    // Use parameterized query for deletion
+    const placeholders = oids.map(() => "?").join(", ");
     const deleteSql = `
-      DELETE FROM [rally].[Projects]
-      WHERE rally_object_id IN (${oids.join(", ")});
+      DELETE FROM \`rally\`.\`Projects\`
+      WHERE rally_object_id IN (${placeholders});
     `.trim();
 
-    await pool.request().query(deleteSql);
+    await connection.query(deleteSql, oids);
     logger.info(
-      `Deleted ${deletedProjects.length} Projects from [rally].[Projects]`
+      `Deleted ${deletedProjects.length} Projects from rally.Projects`
     );
   } catch (err) {
     logger.error("Error upserting deleted Projects:", {

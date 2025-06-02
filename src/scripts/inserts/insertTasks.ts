@@ -4,15 +4,16 @@ import logger from "../logger";
 import { fetchAllTasks, Task } from "../../apis/tasks";
 import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { runPipeline } from "../utils/insertScriptRunner";
 import { ensureTableExists } from "../utils/ensureTableExists";
+import { chunkArray } from "../utils/chunkArray"; // <-- Make sure you have this util
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Retrieve the Tasks from Rally
 export async function getTasksFromRally(): Promise<Task[]> {
   logger.info("Fetching Tasks from Rally…");
   try {
-    const tasks = await fetchAllTasks();
+    const tasks = await fetchWithRetry(() => fetchAllTasks());
     logger.info(`Fetched ${tasks.length} Tasks from Rally.`);
     return tasks;
   } catch (error) {
@@ -23,18 +24,19 @@ export async function getTasksFromRally(): Promise<Task[]> {
   }
 }
 
-export async function bulkInsertTasks(tasks: Task[]): Promise<void> {
-  logger.info(
-    `Starting bulk insert of ${tasks.length} Tasks into [rally].[Tasks]`
-  );
+// CHUNK SIZE: Tune this as needed
+const CHUNK_SIZE = 1000;
 
-  const pool = await dbPool;
+export async function bulkInsertTasks(tasks: Task[]): Promise<void> {
+  logger.info(`Starting bulk insert of ${tasks.length} Tasks into rally.Tasks`);
+
+  const connection = await dbPool;
 
   // Ensure the Tasks table exists
   try {
-    logger.debug("Ensuring [rally].[Tasks] and staging table exist");
-    await ensureTableExists(pool, "rally", "Tasks", TASK_COLUMNS);
-    logger.info("[rally].[Tasks] is ready");
+    logger.debug("Ensuring rally.Tasks and staging table exist");
+    await ensureTableExists(connection, "rally", "Tasks", TASK_COLUMNS);
+    logger.info("rally.Tasks is ready");
   } catch (err) {
     logger.error("Error ensuring table exists for Tasks:", {
       error: err instanceof Error ? err.stack : err,
@@ -42,33 +44,44 @@ export async function bulkInsertTasks(tasks: Task[]): Promise<void> {
     throw err;
   }
 
-  // Build the TVP
-  const tvp = new sql.Table("rally.Tasks");
-  for (const col of TASK_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[rally.Tasks] TVP columns: ${TASK_COLUMNS.map((c) => c.name).join(", ")}`
-  );
-
-  // Populate TVP rows
   const now = new Date();
-  for (const task of tasks) {
-    const values = TASK_COLUMNS.map((col) => col.getValue(task, now));
-    tvp.rows.add(...values);
-  }
-  logger.debug(`[rally.Tasks] Populated TVP with ${tvp.rows.length} rows.`);
+  const columns = TASK_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const taskChunks = chunkArray(tasks, CHUNK_SIZE);
 
-  // Execute bulk insert
-  try {
-    await pool.request().bulk(tvp);
-    logger.info(`Bulk‐loaded ${tasks.length} Tasks into [rally].[Tasks]`);
-  } catch (bulkErr) {
-    logger.error("Bulk insert into [rally].[Tasks] failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
+  let totalInserted = 0;
+
+  for (const chunk of taskChunks) {
+    const rows: any[][] = [];
+    for (const task of chunk) {
+      const values = TASK_COLUMNS.map((col) => col.getValue(task, now));
+      rows.push(values);
+    }
+    if (rows.length === 0) continue;
+
+    const sql = `
+      INSERT INTO \`rally\`.\`Tasks\` (${columns.join(", ")})
+      VALUES ${rows.map(() => placeholders).join(",\n")}
+      ON DUPLICATE KEY UPDATE
+        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+    `;
+    const flatValues = rows.flat();
+
+    try {
+      await connection.query(sql, flatValues);
+      totalInserted += rows.length;
+      logger.info(
+        `Inserted chunk of ${rows.length} Tasks (total so far: ${totalInserted})`
+      );
+    } catch (bulkErr) {
+      logger.error("Bulk insert into rally.Tasks failed for a chunk:", {
+        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+      });
+      throw bulkErr;
+    }
   }
+
+  logger.info(`Bulk‐loaded ${totalInserted} Tasks into rally.Tasks`);
 }
 
 export async function getAndInsertTasks(): Promise<void> {

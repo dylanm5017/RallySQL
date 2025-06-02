@@ -2,7 +2,6 @@
 
 import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { runUpsertPipeline } from "../utils/upsertScriptRunner";
 import { SYNC_ARTIFACTS } from "../main";
@@ -10,6 +9,10 @@ import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { fetchTasksSinceLastSync, Task } from "../../apis/tasks";
 import { TASK_COLUMNS } from "../../schema/TASK_COLUMNS";
+import { chunkArray } from "../utils/chunkArray";
+import { fetchWithRetry } from "../../apis/fetchUtils";
+
+const CHUNK_SIZE = 1000;
 
 // Fetch tasks from Rally since last sync
 export async function getTasksFromRally(): Promise<Task[]> {
@@ -21,7 +24,9 @@ export async function getTasksFromRally(): Promise<Task[]> {
       return [];
     }
     logger.debug(`Last sync date for Tasks: ${lastSyncTime.toISOString()}`);
-    const tasks = await fetchTasksSinceLastSync(lastSyncTime);
+    const tasks = await fetchWithRetry(() =>
+      fetchTasksSinceLastSync(lastSyncTime)
+    );
     logger.info(`Fetched ${tasks.length} Tasks from Rally.`);
     return tasks;
   } catch (error) {
@@ -32,115 +37,62 @@ export async function getTasksFromRally(): Promise<Task[]> {
   }
 }
 
-// Upsert tasks into [rally].[Tasks] using MERGE
+// Upsert tasks into rally.Tasks using chunked ON DUPLICATE KEY UPDATE
 export async function upsertTasks(tasks: Task[]): Promise<void> {
-  logger.info(`Starting upsert of ${tasks.length} Tasks into [rally].[Tasks]`);
+  logger.info(`Starting upsert of ${tasks.length} Tasks into rally.Tasks`);
 
-  const pool = await dbPool;
+  const connection = await dbPool;
 
   // Ensure the Tasks table exists
   try {
-    logger.debug("Ensuring [rally].[Tasks] and staging table exist");
-    await ensureTableExists(pool, "rally", "Tasks", TASK_COLUMNS);
-    logger.info("[rally].[Tasks] is ready");
+    logger.debug("Ensuring rally.Tasks table exists");
+    await ensureTableExists(connection, "rally", "Tasks", TASK_COLUMNS);
+    logger.info("rally.Tasks is ready");
   } catch (err) {
-    logger.error("Error ensuring Tasks table or staging exists:", {
+    logger.error("Error ensuring Tasks table exists:", {
       error: err instanceof Error ? err.stack : err,
     });
     throw err;
   }
 
-  const stagingFullName = "rally.Tasks_Staging";
-  const tvp = new sql.Table(stagingFullName);
-
-  // Add TVP columns
-  for (const col of TASK_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[${stagingFullName}] TVP columns: ${TASK_COLUMNS.map((c) => c.name).join(
-      ", "
-    )}`
-  );
-
-  // Populate TVP rows
   const now = new Date();
-  for (const task of tasks) {
-    const values = TASK_COLUMNS.map((col) => col.getValue(task, now));
-    tvp.rows.add(...values);
-  }
-  logger.debug(
-    `[${stagingFullName}] Populated TVP with ${tvp.rows.length} rows.`
-  );
+  const columns = TASK_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const chunks = chunkArray(tasks, CHUNK_SIZE);
 
-  // Bulk load into staging
-  try {
-    await pool.request().bulk(tvp);
-    logger.info(
-      `Bulk‐loaded ${tasks.length} Tasks into [rally].[Tasks_Staging]`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk load into Tasks_Staging failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  let totalUpserted = 0;
 
-  // Build MERGE statement
-  const bracket = (s: string) => `[${s}]`;
-  const keyCols = ["rally_object_id"];
-  const keySet = new Set(keyCols);
+  for (const chunk of chunks) {
+    const rows: any[][] = [];
+    for (const task of chunk) {
+      const values = TASK_COLUMNS.map((col) => col.getValue(task, now));
+      rows.push(values);
+    }
+    if (!rows.length) continue;
 
-  const onClause = keyCols
-    .map((k) => `Target.${bracket(k)} = Source.${bracket(k)}`)
-    .join(" AND ");
+    const sql = `
+      INSERT INTO \`rally\`.\`Tasks\` (${columns.join(", ")})
+      VALUES ${rows.map(() => placeholders).join(",\n")}
+      ON DUPLICATE KEY UPDATE
+        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+    `;
+    const flatValues = rows.flat();
 
-  const nonKeyCols = TASK_COLUMNS.map((c) => c.name).filter(
-    (name) => !keySet.has(name)
-  );
-  const updateClause = nonKeyCols
-    .map((colName) => `Target.${bracket(colName)} = Source.${bracket(colName)}`)
-    .join(",\n            ");
-
-  const allCols = TASK_COLUMNS.map((c) => c.name);
-  const insertColsBr = allCols.map(bracket).join(", ");
-  const insertVals = allCols.map((c) => `Source.${bracket(c)}`).join(", ");
-
-  const mergeSql = `
-    MERGE INTO [rally].[Tasks] AS Target
-    USING [rally].[Tasks_Staging] AS Source
-      ON ${onClause}
-    WHEN MATCHED THEN
-      UPDATE SET
-            ${updateClause}
-    WHEN NOT MATCHED BY TARGET THEN
-      INSERT (${insertColsBr})
-      VALUES (${insertVals});
-  `.trim();
-
-  // Execute MERGE
-  try {
-    await pool.request().query(mergeSql);
-    logger.info(
-      `Merged ${tasks.length} Tasks from staging into [rally].[Tasks]`
-    );
-  } catch (mergeErr) {
-    logger.error("Merge into Tasks failed:", {
-      error: mergeErr instanceof Error ? mergeErr.stack : mergeErr,
-    });
-    throw mergeErr;
+    try {
+      await connection.query(sql, flatValues);
+      totalUpserted += rows.length;
+      logger.info(
+        `Upserted chunk of ${rows.length} Tasks (total so far: ${totalUpserted})`
+      );
+    } catch (bulkErr) {
+      logger.error("Upsert into rally.Tasks failed for a chunk:", {
+        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+      });
+      throw bulkErr;
+    }
   }
 
-  // Truncate staging
-  try {
-    await pool.request().query(`TRUNCATE TABLE [rally].[Tasks_Staging];`);
-    logger.info(`Truncated [rally].[Tasks_Staging]`);
-  } catch (truncateErr) {
-    logger.error("Truncating Tasks_Staging failed:", {
-      error: truncateErr instanceof Error ? truncateErr.stack : truncateErr,
-    });
-    throw truncateErr;
-  }
+  logger.info(`Upserted ${totalUpserted} Tasks into rally.Tasks`);
 }
 
 // Delete tasks that have been deleted in Rally
@@ -153,7 +105,7 @@ export async function upsertDeletedTasks(): Promise<void> {
   }
 
   try {
-    const pool = await dbPool;
+    const connection = await dbPool;
     const deletedTasks: DeletedItem[] = await fetchDeletedItems(
       lastSyncTime,
       "Task"
@@ -168,14 +120,15 @@ export async function upsertDeletedTasks(): Promise<void> {
     const oids = deletedTasks.map((item) => item.ItemOID);
     logger.debug(`Deleted Task OIDs: ${oids.join(", ")}`);
 
-    // Build and execute DELETE statement
+    // Use parameterized query for deletion
+    const placeholders = oids.map(() => "?").join(", ");
     const deleteSql = `
-      DELETE FROM [rally].[Tasks]
-      WHERE rally_object_id IN (${oids.join(", ")});
+      DELETE FROM \`rally\`.\`Tasks\`
+      WHERE rally_object_id IN (${placeholders});
     `.trim();
 
-    await pool.request().query(deleteSql);
-    logger.info(`Deleted ${deletedTasks.length} Tasks from [rally].[Tasks]`);
+    await connection.query(deleteSql, oids);
+    logger.info(`Deleted ${deletedTasks.length} Tasks from rally.Tasks`);
   } catch (err) {
     logger.error("Error upserting deleted Tasks:", {
       error: err instanceof Error ? err.stack : err,

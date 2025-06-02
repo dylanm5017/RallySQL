@@ -1,6 +1,6 @@
 import rallyClient from "../clients/rallyClient";
 import { ColumnDef } from "../schema/COLUMN_TYPE";
-import { STROY_COLUMNS } from "../schema/STORY_COLUMNS";
+import { STORY_COLUMNS } from "../schema/STORY_COLUMNS";
 import logger from "../scripts/logger";
 
 // Define types for just the fields you need
@@ -25,7 +25,7 @@ function hasRallyField(
   return typeof col.rallyField === "string";
 }
 
-const rallyCols = STROY_COLUMNS.filter(hasRallyField);
+const rallyCols = STORY_COLUMNS.filter(hasRallyField);
 const fetchFields = rallyCols.map((c) => c.rallyField);
 
 // Multi Story Select

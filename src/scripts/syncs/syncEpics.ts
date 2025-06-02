@@ -2,15 +2,15 @@
 
 import logger from "../logger";
 import { dbPool } from "../../clients/dbClient";
-import sql from "mssql";
 import { ensureTableExists } from "../utils/ensureTableExists";
 import { runUpsertPipeline } from "../utils/upsertScriptRunner";
 import { SYNC_ARTIFACTS } from "../main";
-
 import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
 import { Epic, fetchEpicsSinceLastSync } from "../../apis/epics";
 import { EPIC_COLUMNS } from "../../schema/EPIC_COLUMNS";
 import { getLastSyncDate } from "../gets/getLastSyncDate";
+import { chunkArray } from "../utils/chunkArray";
+import { fetchWithRetry } from "../../apis/fetchUtils";
 
 // Fetch epics from Rally since last sync
 export async function getEpicsFromRally(): Promise<Epic[]> {
@@ -22,7 +22,9 @@ export async function getEpicsFromRally(): Promise<Epic[]> {
       return [];
     }
     logger.debug(`Last sync date for Epics: ${lastSyncTime.toISOString()}`);
-    const epics = await fetchEpicsSinceLastSync(lastSyncTime);
+    const epics = await fetchWithRetry(() =>
+      fetchEpicsSinceLastSync(lastSyncTime)
+    );
     logger.info(`Fetched ${epics.length} Epics from Rally.`);
     return epics;
   } catch (error) {
@@ -33,115 +35,65 @@ export async function getEpicsFromRally(): Promise<Epic[]> {
   }
 }
 
-// Upsert epics into [rally].[Epics] using MERGE
-export async function upsertEpics(epics: Epic[]): Promise<void> {
-  logger.info(`Starting upsert of ${epics.length} Epics into [rally].[Epics]`);
+// CHUNK SIZE: Tweak as needed for your DB
+const CHUNK_SIZE = 1000;
 
-  const pool = await dbPool;
+// Upsert epics into rally.Epics using chunked ON DUPLICATE KEY UPDATE
+export async function upsertEpics(epics: Epic[]): Promise<void> {
+  logger.info(`Starting upsert of ${epics.length} Epics into rally.Epics`);
+
+  const connection = await dbPool;
 
   // Ensure the Epics table exists
   try {
-    logger.debug("Ensuring [rally].[Epics] and staging table exist");
-    await ensureTableExists(pool, "rally", "Epics", EPIC_COLUMNS);
-    logger.info("[rally].[Epics] is ready");
+    logger.debug("Ensuring rally.Epics and staging table exist");
+    await ensureTableExists(connection, "rally", "Epics", EPIC_COLUMNS);
+    logger.info("rally.Epics is ready");
   } catch (err) {
-    logger.error("Error ensuring Epics table or staging exists:", {
+    logger.error("Error ensuring Epics table exists:", {
       error: err instanceof Error ? err.stack : err,
     });
     throw err;
   }
 
-  const stagingFullName = "rally.Epics_Staging";
-  const tvp = new sql.Table(stagingFullName);
-
-  // Add TVP columns
-  for (const col of EPIC_COLUMNS) {
-    tvp.columns.add(col.name, col.type, col.options);
-  }
-  logger.debug(
-    `[${stagingFullName}] TVP columns: ${EPIC_COLUMNS.map((c) => c.name).join(
-      ", "
-    )}`
-  );
-
-  // Populate TVP rows
   const now = new Date();
-  for (const epic of epics) {
-    const values = EPIC_COLUMNS.map((col) => col.getValue(epic, now));
-    tvp.rows.add(...values);
-  }
-  logger.debug(
-    `[${stagingFullName}] Populated TVP with ${tvp.rows.length} rows.`
-  );
+  const columns = EPIC_COLUMNS.map((col) => col.name);
+  const placeholders = "(" + columns.map(() => "?").join(", ") + ")";
+  const chunks = chunkArray(epics, CHUNK_SIZE);
 
-  // Bulk load into staging
-  try {
-    await pool.request().bulk(tvp);
-    logger.info(
-      `Bulk‐loaded ${epics.length} Epics into [rally].[Epics_Staging]`
-    );
-  } catch (bulkErr) {
-    logger.error("Bulk load into Epics_Staging failed:", {
-      error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
-    });
-    throw bulkErr;
-  }
+  let totalUpserted = 0;
 
-  // Build MERGE statement
-  const bracket = (s: string) => `[${s}]`;
-  const keyCols = ["rally_object_id"];
-  const keySet = new Set(keyCols);
+  for (const chunk of chunks) {
+    const rows: any[][] = [];
+    for (const epic of chunk) {
+      const values = EPIC_COLUMNS.map((col) => col.getValue(epic, now));
+      rows.push(values);
+    }
+    if (!rows.length) continue;
 
-  const onClause = keyCols
-    .map((k) => `Target.${bracket(k)} = Source.${bracket(k)}`)
-    .join(" AND ");
+    const sql = `
+      INSERT INTO \`rally\`.\`Epics\` (${columns.join(", ")})
+      VALUES ${rows.map(() => placeholders).join(",\n")}
+      ON DUPLICATE KEY UPDATE
+        ${columns.map((col) => `\`${col}\` = VALUES(\`${col}\`)`).join(", ")}
+    `;
+    const flatValues = rows.flat();
 
-  const nonKeyCols = EPIC_COLUMNS.map((c) => c.name).filter(
-    (name) => !keySet.has(name)
-  );
-  const updateClause = nonKeyCols
-    .map((colName) => `Target.${bracket(colName)} = Source.${bracket(colName)}`)
-    .join(",\n            ");
-
-  const allCols = EPIC_COLUMNS.map((c) => c.name);
-  const insertColsBr = allCols.map(bracket).join(", ");
-  const insertVals = allCols.map((c) => `Source.${bracket(c)}`).join(", ");
-
-  const mergeSql = `
-    MERGE INTO [rally].[Epics] AS Target
-    USING [rally].[Epics_Staging] AS Source
-      ON ${onClause}
-    WHEN MATCHED THEN
-      UPDATE SET
-            ${updateClause}
-    WHEN NOT MATCHED BY TARGET THEN
-      INSERT (${insertColsBr})
-      VALUES (${insertVals});
-  `.trim();
-
-  // Execute MERGE
-  try {
-    await pool.request().query(mergeSql);
-    logger.info(
-      `Merged ${epics.length} Epics from staging into [rally].[Epics]`
-    );
-  } catch (mergeErr) {
-    logger.error("Merge into Epics failed:", {
-      error: mergeErr instanceof Error ? mergeErr.stack : mergeErr,
-    });
-    throw mergeErr;
+    try {
+      await connection.query(sql, flatValues);
+      totalUpserted += rows.length;
+      logger.info(
+        `Upserted chunk of ${rows.length} Epics (total so far: ${totalUpserted})`
+      );
+    } catch (bulkErr) {
+      logger.error("Upsert into rally.Epics failed for a chunk:", {
+        error: bulkErr instanceof Error ? bulkErr.stack : bulkErr,
+      });
+      throw bulkErr;
+    }
   }
 
-  // Truncate staging
-  try {
-    await pool.request().query(`TRUNCATE TABLE [rally].[Epics_Staging];`);
-    logger.info(`Truncated [rally].[Epics_Staging]`);
-  } catch (truncateErr) {
-    logger.error("Truncating Epics_Staging failed:", {
-      error: truncateErr instanceof Error ? truncateErr.stack : truncateErr,
-    });
-    throw truncateErr;
-  }
+  logger.info(`Upserted ${totalUpserted} Epics into rally.Epics`);
 }
 
 // Delete epics that have been deleted in Rally
@@ -154,14 +106,14 @@ export async function upsertDeletedEpics(): Promise<void> {
   }
 
   try {
-    const pool = await dbPool;
+    const connection = await dbPool;
     const deletedEpics: DeletedItem[] = await fetchDeletedItems(
       lastSyncTime,
       "Portfolio Item"
     );
 
     logger.info(`Found ${deletedEpics.length} deleted Epics since last sync.`);
-    if (deletedEpics.length === 0) {
+    if (!deletedEpics.length) {
       logger.debug("No deleted Epics to remove.");
       return;
     }
@@ -169,14 +121,15 @@ export async function upsertDeletedEpics(): Promise<void> {
     const oids = deletedEpics.map((item) => item.ItemOID);
     logger.debug(`Deleted Epic OIDs: ${oids.join(", ")}`);
 
-    // Build and execute DELETE statement
+    // Use parameterized query for deletion
+    const placeholders = oids.map(() => "?").join(", ");
     const deleteSql = `
-      DELETE FROM [rally].[Epics]
-      WHERE rally_object_id IN (${oids.join(", ")});
+      DELETE FROM \`rally\`.\`Epics\`
+      WHERE rally_object_id IN (${placeholders});
     `.trim();
 
-    await pool.request().query(deleteSql);
-    logger.info(`Deleted ${deletedEpics.length} Epics from [rally].[Epics]`);
+    await connection.query(deleteSql, oids);
+    logger.info(`Deleted ${deletedEpics.length} Epics from rally.Epics`);
   } catch (err) {
     logger.error("Error upserting deleted Epics:", {
       error: err instanceof Error ? err.stack : err,
