@@ -1,6 +1,7 @@
 import logger from "../logger";
 import { updateLastSyncDate } from "../update/updateLastSyncDate";
-import { withErrorLogging } from "./loggingUtils";
+import { withErrorLogging } from "../utils/loggingUtils";
+
 
 export type UpsertPipelineConfig<T> = {
   fetchFn: () => Promise<T[]>; // e.g. getTasksFromRally

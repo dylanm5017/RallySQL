@@ -1,7 +1,7 @@
 // PipelineRunner.ts
 
 import logger from "../logger";
-import { withErrorLogging } from "./loggingUtils";
+import { withErrorLogging } from "../utils/loggingUtils";
 
 export type PipelineConfig<T> = {
   fetchFn: () => Promise<T[]>;

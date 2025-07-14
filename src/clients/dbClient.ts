@@ -8,7 +8,6 @@ export const dbPool: Promise<mysql.Connection> = (async () => {
       host: DB_CONFIG.host,
       user: DB_CONFIG.user,
       password: DB_CONFIG.password,
-      database: DB_CONFIG.database,
     });
     console.log("Connected to MySQL Server");
     return connection;
