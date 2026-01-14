@@ -12,6 +12,7 @@ import { TIME_ENTRY_VALUE_COLUMNS } from "../../schema/TIME_ENTRY_VALUE_COLUMNS"
 import { getLastSyncDate } from "../gets/getLastSyncDate";
 import { bulkUpsertInChunks } from "../utils/dbUtils";
 import { fetchWithRetry } from "../../apis/fetchUtils";
+import { ensureTimeEntrySummaryView } from "../create/createTimeEntrySummaryView";
 
 const CHUNK_SIZE = 1000;
 
@@ -138,6 +139,8 @@ export async function getAndSyncTimeEntryValues(): Promise<void> {
     deleteFn: upsertDeletedTimeEntryValues,
     itemName: SYNC_ARTIFACTS.TimeEntryValue,
   });
+  const connection = await dbPool;
+  await ensureTimeEntrySummaryView(connection);
   logger.info("Completed getAndSyncTimeEntryValues pipeline");
 }
 
