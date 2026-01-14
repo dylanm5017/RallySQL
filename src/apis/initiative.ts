@@ -94,6 +94,7 @@ export const fetchInitiativesSinceLastSync = async (
       start,
       query,
       workspaceScopeDown: true, // include child projects if needed
+      workspaceScopeUp: true,
     });
 
     totalResultCount = TotalResultCount;

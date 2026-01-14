@@ -40,14 +40,14 @@ async function main() {
     log("===== Starting Setup pipelines =====");
     // Logic that setups the database and inserts initial data
     // Alternatively, you can run this via npm run setup
-    await setup();
+    //await setup();
     logger.info("All pipelines finished successfully. Exiting with code 0.");
 
     // Optionally, you can run the syncs after setup
     // Logic that will sync all tables with Rally Data.
     // Alternatively, you can run this via npm run sync
-    // startSync();
-    process.exit(0);
+    //await startSync();
+    // process.exit(0);
   } catch (err) {
     if (err instanceof Error) {
       logger.error("Pipeline error encountered:", {
