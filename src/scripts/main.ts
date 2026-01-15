@@ -29,6 +29,8 @@ export const SYNC_ARTIFACTS = {
   Epic: "Epics",
   Story: "Stories",
   Task: "Tasks",
+  TimeEntryItem: "TimeEntryItems",
+  TimeEntryValue: "TimeEntryValues",
   Project: "Projects",
   Workspace: "Workspaces",
 };

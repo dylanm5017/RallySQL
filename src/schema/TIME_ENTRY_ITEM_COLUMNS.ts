@@ -1,0 +1,83 @@
+import { TimeEntryItem } from "../apis/timeEntryItems";
+import { ColumnDef } from "./COLUMN_TYPE";
+
+export const TIME_ENTRY_ITEM_COLUMNS: ColumnDef<TimeEntryItem>[] = [
+  {
+    name: "rally_object_id",
+    type: "BIGINT",
+    sqlType: "BIGINT",
+    options: { nullable: false },
+    rallyField: "ObjectID",
+    getValue: (item) => item.ObjectID,
+  },
+  {
+    name: "User",
+    type: "VARCHAR(255)",
+    sqlType: "VARCHAR(255)",
+    options: { nullable: true },
+    rallyField: "User",
+    getValue: (item) => item.User ?? null,
+  },
+  {
+    name: "WorkProduct",
+    type: "BIGINT",
+    sqlType: "BIGINT",
+    options: { nullable: true },
+    rallyField: "WorkProduct",
+    getValue: (item) => item.WorkProduct ?? null,
+  },
+  {
+    name: "Task",
+    type: "BIGINT",
+    sqlType: "BIGINT",
+    options: { nullable: true },
+    rallyField: "Task",
+    getValue: (item) => item.Task ?? null,
+  },
+  {
+    name: "Project",
+    type: "BIGINT",
+    sqlType: "BIGINT",
+    options: { nullable: true },
+    rallyField: "Project",
+    getValue: (item) => item.Project ?? null,
+  },
+  {
+    name: "WeekStartDate",
+    type: "DATETIME",
+    sqlType: "DATETIME",
+    options: { nullable: true },
+    rallyField: "WeekStartDate",
+    getValue: (item) => item.WeekStartDate ?? null,
+  },
+  {
+    name: "created_at",
+    type: "DATETIME",
+    sqlType: "DATETIME",
+    options: { nullable: false },
+    getValue: (item, now) => item.CreatedAt || now,
+  },
+  {
+    name: "updated_at",
+    type: "DATETIME",
+    sqlType: "DATETIME",
+    options: { nullable: false },
+    getValue: (item, now) => item.UpdatedAt || now,
+  },
+  {
+    name: "last_update_date",
+    type: "DATETIME",
+    sqlType: "DATETIME",
+    options: { nullable: true },
+    rallyField: "LastUpdateDate",
+    getValue: (item) => item.LastUpdateDate ?? null,
+  },
+  {
+    name: "_type",
+    type: "VARCHAR(255)",
+    sqlType: "VARCHAR(255)",
+    options: { nullable: false },
+    rallyField: "_type",
+    getValue: (item) => item._type || "",
+  },
+];

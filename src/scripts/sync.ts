@@ -6,6 +6,8 @@ import { getAndSyncInitiatives } from "./syncs/syncInitiatives";
 import { getAndSyncProjects } from "./syncs/syncProjects";
 import { getAndSyncStories } from "./syncs/syncStories";
 import { getAndSyncTasks } from "./syncs/syncTasks";
+import { getAndSyncTimeEntryItems } from "./syncs/syncTimeEntryItems";
+import { getAndSyncTimeEntryValues } from "./syncs/syncTimeEntryValues";
 import { getAndSyncWorkspaces } from "./syncs/syncWorkspaces";
 
 export async function startSync() {
@@ -16,6 +18,8 @@ export async function startSync() {
     getAndSyncFeatures,
     getAndSyncEpics,
     getAndSyncInitiatives,
+    getAndSyncTimeEntryItems,
+    getAndSyncTimeEntryValues,
     getAndSyncCompanies,
     getAndSyncWorkspaces,
     getAndSyncProjects,
