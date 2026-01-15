@@ -97,19 +97,25 @@ export const fetchUsersSinceLastSync = async (
 };
 
 function transformResultsToUsers(Results: any): User[] {
-  return Results.map((item: any) => ({
-    ObjectID: item.ObjectID,
-    UserName: item.UserName,
-    EmailAddress: item.EmailAddress,
-    DisplayName: item.DisplayName,
-    FirstName: item.FirstName,
-    LastName: item.LastName,
-    Role: item.Role,
-    Department: item.Department,
-    Disabled: item.Disabled ?? undefined,
-    LastLoginDate: item.LastLoginDate ? new Date(item.LastLoginDate) : undefined,
-    CreationDate: item.CreationDate ? new Date(item.CreationDate) : undefined,
-    LastUpdateDate: item.LastUpdateDate ? new Date(item.LastUpdateDate) : undefined,
-    _type: "User",
-  }));
+  return Results.filter((item: any) => item && item.ObjectID).map(
+    (item: any) => ({
+      ObjectID: item.ObjectID,
+      UserName: item.UserName,
+      EmailAddress: item.EmailAddress,
+      DisplayName: item.DisplayName,
+      FirstName: item.FirstName,
+      LastName: item.LastName,
+      Role: item.Role,
+      Department: item.Department,
+      Disabled: item.Disabled ?? undefined,
+      LastLoginDate: item.LastLoginDate
+        ? new Date(item.LastLoginDate)
+        : undefined,
+      CreationDate: item.CreationDate ? new Date(item.CreationDate) : undefined,
+      LastUpdateDate: item.LastUpdateDate
+        ? new Date(item.LastUpdateDate)
+        : undefined,
+      _type: "User",
+    })
+  );
 }
