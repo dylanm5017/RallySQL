@@ -3,6 +3,7 @@ import { getAndInsertCompanies } from "./inserts/insertCompanies";
 import { getAndInsertEpics } from "./inserts/insertEpics";
 import { getAndInsertFeatures } from "./inserts/insertFeatures";
 import { getAndInsertInitiatives } from "./inserts/insertInitiative";
+import { getAndInsertIterations } from "./inserts/insertIterations";
 import { getAndInsertProjects } from "./inserts/insertProjects";
 import { getAndInsertStories } from "./inserts/insertStories";
 import { getAndInsertTasks } from "./inserts/insertTasks";
@@ -18,6 +19,7 @@ export default async function setup() {
     // getAndInsertWorkspaces,
     // getAndInsertProjects,
     // getAndInsertCompanies,
+    // getAndInsertIterations,
     getAndInsertInitiatives,
     // getAndInsertEpics,
     // getAndInsertFeatures,

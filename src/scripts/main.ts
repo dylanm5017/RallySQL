@@ -33,6 +33,7 @@ export const SYNC_ARTIFACTS = {
   TimeEntryValue: "TimeEntryValues",
   Project: "Projects",
   Workspace: "Workspaces",
+  Iteration: "Iterations",
 };
 
 export const SYNC_ARTIFACTS_ARRAY = Object.values(SYNC_ARTIFACTS);

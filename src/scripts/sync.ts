@@ -3,6 +3,7 @@ import { getAndSyncCompanies } from "./syncs/syncCompanies";
 import { getAndSyncEpics } from "./syncs/syncEpics";
 import { getAndSyncFeatures } from "./syncs/syncFeatures";
 import { getAndSyncInitiatives } from "./syncs/syncInitiatives";
+import { getAndSyncIterations } from "./syncs/syncIterations";
 import { getAndSyncProjects } from "./syncs/syncProjects";
 import { getAndSyncStories } from "./syncs/syncStories";
 import { getAndSyncTasks } from "./syncs/syncTasks";
@@ -23,6 +24,7 @@ export async function startSync() {
     getAndSyncCompanies,
     getAndSyncWorkspaces,
     getAndSyncProjects,
+    getAndSyncIterations,
   ];
 
   logger.info("===== Starting SYNC pipelines =====");
