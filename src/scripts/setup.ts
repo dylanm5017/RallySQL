@@ -6,6 +6,7 @@ import { getAndInsertInitiatives } from "./inserts/insertInitiative";
 import { getAndInsertProjects } from "./inserts/insertProjects";
 import { getAndInsertStories } from "./inserts/insertStories";
 import { getAndInsertTasks } from "./inserts/insertTasks";
+import { getAndInsertUsers } from "./inserts/insertUsers";
 import { getAndInsertWorkspaces } from "./inserts/insertWorkspaces";
 import logger from "./logger";
 import { SYNC_ARTIFACTS_ARRAY } from "./main";
@@ -18,6 +19,7 @@ export default async function setup() {
     // getAndInsertWorkspaces,
     // getAndInsertProjects,
     // getAndInsertCompanies,
+    getAndInsertUsers,
     getAndInsertInitiatives,
     // getAndInsertEpics,
     // getAndInsertFeatures,
