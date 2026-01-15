@@ -36,7 +36,7 @@ export const fetchAllUsers = async (): Promise<User[]> => {
 
   while (allUsers.length < totalResultCount) {
     const { Results, TotalResultCount } = await rallyClient.query({
-      type: "User",
+      type: "user",
       fetch: fetchFields,
       pagesize: pageSize,
       limit: Infinity,
@@ -75,7 +75,7 @@ export const fetchUsersSinceLastSync = async (
 
   while (usersToUpdate.length < totalResultCount) {
     const { Results, TotalResultCount } = await rallyClient.query({
-      type: "User",
+      type: "user",
       fetch: fetchFields,
       pagesize: pageSize,
       limit: Infinity,
