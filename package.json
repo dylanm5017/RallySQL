@@ -4,7 +4,23 @@
   "scripts": {
     "setup": "ts-node src/scripts/setup.ts",
     "sync": "ts-node src/scripts/sync.ts",
-    "build": "tsc"
+    "build": "tsc",
+    "start:setup": "node dist/scripts/setup.js",
+    "start:sync": "node dist/scripts/sync.js",
+    "docker:build": "docker compose build",
+    "docker:build:clean": "docker compose build --no-cache",
+    "docker:db": "docker compose up -d db",
+    "docker:setup": "docker compose up --build app-setup",
+    "docker:sync": "docker compose up --build app-sync",
+    "docker:logs:setup": "docker compose logs app-setup",
+    "docker:logs:sync": "docker compose logs app-sync",
+    "docker:logs:db": "docker compose logs db",
+    "docker:db:shell": "docker compose exec db sh -lc 'exec mysql -u\"$MYSQL_USER\" -p\"$MYSQL_PASSWORD\" \"$MYSQL_DATABASE\"'",
+    "docker:db:tables": "docker compose exec db sh -lc 'exec mysql -u\"$MYSQL_USER\" -p\"$MYSQL_PASSWORD\" \"$MYSQL_DATABASE\" -e \"SHOW TABLES;\"'",
+    "docker:test": "docker compose up --build app-sync",
+    "docker:test:setup": "docker compose up --build app-setup",
+    "docker:reset": "docker compose down -v && docker compose up -d db",
+    "docker:down": "docker compose down"
   },
   "keywords": [],
   "author": "",
@@ -17,7 +33,7 @@
     "winston": "^3.17.0"
   },
   "devDependencies": {
-    "@types/node": "^22.15.23",
+    "@types/node": "^22.19.17",
     "ts-node": "^10.9.2",
     "typescript": "^5.8.3"
   }

@@ -15,14 +15,14 @@ export default async function setup() {
   logger.info("===== Starting INSERT pipelines =====");
   // List of jobs in order (edit order as needed for dependencies)
   const jobs = [
-    // getAndInsertWorkspaces,
-    // getAndInsertProjects,
-    // getAndInsertCompanies,
+    getAndInsertWorkspaces,
+    getAndInsertProjects,
+    getAndInsertCompanies,
     getAndInsertInitiatives,
-    // getAndInsertEpics,
-    // getAndInsertFeatures,
-    // getAndInsertStories,
-    //getAndInsertTasks,
+    getAndInsertEpics,
+    getAndInsertFeatures,
+    getAndInsertStories,
+    getAndInsertTasks,
   ];
 
   for (const job of jobs) {

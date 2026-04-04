@@ -53,7 +53,7 @@ export async function bulkInsertCompanies(companies: Company[]): Promise<void> {
 
   await bulkUpsertInChunks<Company>({
     connection,
-    table: "`rally`.`companies`",
+    table: "`rally`.`Companies`",
     columns: COMPANY_COLUMNS.map((col) => col.name),
     getValues: (company) =>
       COMPANY_COLUMNS.map((col) => col.getValue(company, now)),
