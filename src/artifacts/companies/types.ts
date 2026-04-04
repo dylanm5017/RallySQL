@@ -1,0 +1,86 @@
+export type RallyCompanyRef = {
+  ObjectID?: number;
+  _refObjectName?: string;
+};
+
+export type RallyCompanyRaw = {
+  Name?: string;
+  ObjectID: number;
+  Workspace?: RallyCompanyRef | null;
+  CreatedBy?: RallyCompanyRef | null;
+  Description?: string | null;
+  FormattedID?: string | null;
+  LastUpdateDate?: string | Date | null;
+  Owner?: RallyCompanyRef | null;
+  Project?: RallyCompanyRef | null;
+  State?: RallyCompanyRef | null;
+  PlannedEndDate?: string | Date | null;
+  PlannedStartDate?: string | Date | null;
+  c_ClientPreSubContractRate?: number | null;
+  c_FixedBidRate?: number | null;
+  c_HourlyRate?: number | null;
+  c_MSA?: boolean | null;
+  c_QuickbooksCustomerNameID?: string | null;
+  c_QuickbooksServices?: string | null;
+  c_SOWExpiration?: string | Date | null;
+  c_SprintlyBillTarget?: number | null;
+  c_TargetBillHours?: number | null;
+  c_VoluntarySpend?: boolean | null;
+  _type?: string;
+};
+
+export type MappedCompany = {
+  rallyObjectId: number;
+  name: string;
+  type: string;
+  description: string | null;
+  formattedId: string | null;
+  workspaceObjectId: number | null;
+  createdByName: string | null;
+  lastUpdateDate: Date | null;
+  ownerName: string | null;
+  projectObjectId: number | null;
+  stateName: string | null;
+  plannedStartDate: Date | null;
+  plannedEndDate: Date | null;
+  clientPreSubContractRate: number | null;
+  fixedBidRate: number | null;
+  hourlyRate: number | null;
+  msa: boolean | null;
+  quickbooksCustomerNameId: string | null;
+  quickbooksServices: string | null;
+  sowExpiration: Date | null;
+  sprintlyBillTarget: number | null;
+  targetBillHours: number | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+  voluntarySpend: boolean | null;
+};
+
+export type CompanyMysqlRow = {
+  rally_object_id: number;
+  name: string;
+  _type: string;
+  description: string | null;
+  rally_formatted_id: string | null;
+  workspace: number | null;
+  created_by: string | null;
+  last_update_date: Date | null;
+  owner: string | null;
+  project: number | null;
+  state: string | null;
+  planned_start_date: Date | null;
+  planned_end_date: Date | null;
+  c_ClientPreSubContractRate: number | null;
+  c_FixedBidRate: number | null;
+  c_HourlyRate: number | null;
+  c_MSA: boolean | null;
+  c_QuickbooksCustomerNameID: string | null;
+  c_QuickbooksServices: string | null;
+  c_SOWExpiration: Date | null;
+  c_SprintlyBillTarget: number | null;
+  c_TargetBillHours: number | null;
+  created_at: Date;
+  updated_at: Date;
+  c_VoluntarySpend: boolean | null;
+};

@@ -10,10 +10,8 @@ import { getAndInsertWorkspaces } from "./inserts/insertWorkspaces";
 import logger from "./logger";
 import { SYNC_ARTIFACTS_ARRAY } from "./main";
 
-
 export default async function setup() {
   logger.info("===== Starting INSERT pipelines =====");
-  // List of jobs in order (edit order as needed for dependencies)
   const jobs = [
     getAndInsertWorkspaces,
     getAndInsertProjects,
@@ -33,7 +31,6 @@ export default async function setup() {
 
   logger.info("All INSERT pipelines completed");
 
-  // 2) Create or update the SyncMetaData table
   logger.info(
     "• Creating/updating SyncMetaTable for artifacts:",
     SYNC_ARTIFACTS_ARRAY
@@ -42,7 +39,6 @@ export default async function setup() {
   logger.info("SyncMetaTable creation/update finished");
 }
 
-// When called via npm run setup, this will start the setup process
 if (require.main === module) {
   setup()
     .catch((err) => {
