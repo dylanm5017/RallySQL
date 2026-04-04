@@ -11,7 +11,6 @@ import { getAndSyncTimeEntryValues } from "./syncs/syncTimeEntryValues";
 import { getAndSyncWorkspaces } from "./syncs/syncWorkspaces";
 
 export async function startSync() {
-
   const jobs = [
     getAndSyncTasks,
     getAndSyncStories,
@@ -34,7 +33,6 @@ export async function startSync() {
   logger.info("All SYNC pipelines completed");
 }
 
-// When called via npm run sync, this will start the sync process
 if (require.main === module) {
   startSync()
     .catch((err) => {

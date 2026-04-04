@@ -1,129 +1,18 @@
-// src/scripts/syncs/syncWorkspaces.ts
-
+import {
+  getAndSyncWorkspaces,
+  getWorkspacesFromRally,
+  upsertDeletedWorkspaces,
+  upsertWorkspaces,
+} from "../../artifacts/workspaces/pipeline/sync";
 import logger from "../logger";
-import { dbPool } from "../../clients/dbClient";
-import { ensureTableExists } from "../create/createTableIfNotExists";
-import { runUpsertPipeline } from "../runners/upsertScriptRunner";
-import { SYNC_ARTIFACTS } from "../main";
-import { getLastSyncDate } from "../gets/getLastSyncDate";
-import { DeletedItem, fetchDeletedItems } from "../../apis/deletedItems";
-import { fetchWorkspaces, Workspace } from "../../apis/workspaces";
-import { WORKSPACE_COLUMNS } from "../../schema/WORKSPACE_COLUMNS";
-import { bulkUpsertInChunks, chunkArray } from "../utils/dbUtils";
-import { fetchWithRetry } from "../../apis/fetchUtils";
 
-const CHUNK_SIZE = 1000;
+export {
+  getAndSyncWorkspaces,
+  getWorkspacesFromRally,
+  upsertDeletedWorkspaces,
+  upsertWorkspaces,
+};
 
-// Fetch all workspaces from Rally (full refresh)
-export async function getWorkspacesFromRally(): Promise<Workspace[]> {
-  logger.info("Fetching Workspaces from Rally for upsert…");
-  try {
-    const workspaces = await fetchWithRetry(() => fetchWorkspaces());
-    logger.info(`Fetched ${workspaces.length} Workspaces from Rally.`);
-    return workspaces;
-  } catch (error) {
-    logger.error("Error fetching Workspaces from Rally:", {
-      error: error instanceof Error ? error.stack : error,
-    });
-    return [];
-  }
-}
-
-// Upsert workspaces into rally.Workspaces using chunked ON DUPLICATE KEY UPDATE
-export async function upsertWorkspaces(workspaces: Workspace[]): Promise<void> {
-  logger.info(
-    `Starting upsert of ${workspaces.length} Workspaces into rally.Workspaces`
-  );
-
-  const connection = await dbPool;
-
-  try {
-    logger.debug("Ensuring rally.Workspaces table exists");
-    await ensureTableExists(
-      connection,
-      "rally",
-      "Workspaces",
-      WORKSPACE_COLUMNS
-    );
-    logger.info("rally.Workspaces is ready");
-  } catch (err) {
-    logger.error("Error ensuring Workspaces table exists:", {
-      error: err instanceof Error ? err.stack : err,
-    });
-    throw err;
-  }
-
-  const now = new Date();
-  await bulkUpsertInChunks<Workspace>({
-    connection,
-    table: "`rally`.`Workspaces`",
-    columns: WORKSPACE_COLUMNS.map((col) => col.name),
-    getValues: (workspace) =>
-      WORKSPACE_COLUMNS.map((col) => col.getValue(workspace, now)),
-    items: workspaces,
-    chunkSize: 1000,
-  });
-}
-
-// Delete workspaces that have been deleted in Rally
-export async function upsertDeletedWorkspaces(): Promise<void> {
-  logger.info("Checking for deleted Workspaces since last sync…");
-  const lastSyncTime = await getLastSyncDate(SYNC_ARTIFACTS.Workspace);
-  if (!lastSyncTime) {
-    logger.warn("No last sync time for Workspaces; skipping deletion step.");
-    return;
-  }
-
-  try {
-    const connection = await dbPool;
-    const deletedWorkspaces: DeletedItem[] = await fetchDeletedItems(
-      lastSyncTime,
-      "Workspace"
-    );
-
-    logger.info(
-      `Found ${deletedWorkspaces.length} deleted Workspaces since last sync.`
-    );
-    if (deletedWorkspaces.length === 0) {
-      logger.debug("No deleted Workspaces to remove.");
-      return;
-    }
-
-    const oids = deletedWorkspaces.map((item) => item.ItemOID);
-    logger.debug(`Deleted Workspace OIDs: ${oids.join(", ")}`);
-
-    // Use parameterized query for deletion
-    const placeholders = oids.map(() => "?").join(", ");
-    const deleteSql = `
-      DELETE FROM \`rally\`.\`Workspaces\`
-      WHERE rally_object_id IN (${placeholders});
-    `.trim();
-
-    await connection.query(deleteSql, oids);
-    logger.info(
-      `Deleted ${deletedWorkspaces.length} Workspaces from rally.Workspaces`
-    );
-  } catch (err) {
-    logger.error("Error upserting deleted Workspaces:", {
-      error: err instanceof Error ? err.stack : err,
-    });
-    throw err;
-  }
-}
-
-// Run the fetch & upsert pipeline
-export async function getAndSyncWorkspaces(): Promise<void> {
-  logger.info("Starting getAndSyncWorkspaces pipeline");
-  await runUpsertPipeline<Workspace>({
-    fetchFn: getWorkspacesFromRally,
-    upsertFn: upsertWorkspaces,
-    deleteFn: upsertDeletedWorkspaces,
-    itemName: SYNC_ARTIFACTS.Workspace,
-  });
-  logger.info("Completed getAndSyncWorkspaces pipeline");
-}
-
-// Run if executed directly
 if (require.main === module) {
   getAndSyncWorkspaces().catch((err) => {
     logger.error("Sync Workspaces encountered an error:", {
